@@ -129,3 +129,13 @@ label.check input { width:auto; }
 main.legal { max-width:720px; }
 main.legal h2 { margin-top:1.4em; font-size:1.1rem; }
 main.legal li { margin:.3em 0; }
+
+/* ---------- Celular ---------- */
+@media (max-width:560px){
+  .site-head .in { flex-wrap:wrap; row-gap:8px; padding:12px 14px; }
+  .brand small { display:none; }
+  .brand b { white-space:nowrap; }
+  .head-actions { width:100%; justify-content:space-between; gap:8px; font-size:.9rem; }
+  .welcome { grid-template-columns:76px 1fr; gap:12px; }
+  .welcome img { width:76px; height:76px; }
+}

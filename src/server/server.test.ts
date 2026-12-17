@@ -297,3 +297,16 @@ describe("painel de conteúdo", () => {
     await removeContent(db, { actorId: admin, contentId: c.id });
   });
 });
+
+describe("admin vê tudo liberado", () => {
+  it("unlockAll libera produtos fechados sem gravar acesso", async () => {
+    const { buildShowcase } = await import("@/domain");
+    const input = await loadShowcaseInput(db, admin, now, { unlockAll: true });
+    const sc = buildShowcase(input);
+    expect([...sc.values()].every((s) => s.state === "OWNED")).toBe(true);
+    const saved = await db.select().from(schema.entitlements).where(eq(schema.entitlements.userId, admin));
+    expect(saved).toHaveLength(0);
+    const normal = buildShowcase(await loadShowcaseInput(db, admin, now));
+    expect([...normal.values()].some((s) => s.state !== "OWNED")).toBe(true);
+  });
+});
