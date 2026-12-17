@@ -139,7 +139,7 @@ export default async function Produto({ params, searchParams }: {
             <h2>Seu e-book</h2>
             {files.length === 0
               ? <p className="empty-box">O arquivo estará disponível para baixar aqui em breve.</p>
-              : files.map((f) => <div key={f.id} className="card"><b>{f.title}</b><span className="muted">Download disponível em breve.</span></div>)}
+              : files.map((f) => <div key={f.id} className="card"><b>{f.title}</b><a className="btn" href={`/api/baixar/${f.id}`}>Baixar PDF</a></div>)}
           </section>
         )}
       </main>

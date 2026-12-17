@@ -156,3 +156,15 @@ export async function listContent(db: Db) {
   return db.select({ c: contentItems, product: products }).from(contentItems)
     .innerJoin(products, eq(products.id, contentItems.productId)).orderBy(desc(contentItems.publishAt)).limit(100);
 }
+
+/** Registra um PDF já enviado ao storage privado como arquivo do produto. */
+export async function registerFile(db: Db, input: { actorId: string; productId: string; title: string; storageKey: string }) {
+  await requireAdmin(db, input.actorId);
+  if (!input.title.trim()) throw new AccessError("INVALID", "Informe o nome do arquivo");
+  if (!input.storageKey.startsWith("ebook/")) throw new AccessError("INVALID", "Arquivo inválido");
+  const [c] = await db.insert(contentItems).values({
+    productId: input.productId, kind: "FILE", title: input.title.trim(), storageKey: input.storageKey,
+  }).returning();
+  await db.insert(auditLog).values({ actorId: input.actorId, action: "content.file", subjectType: "content", subjectId: c!.id });
+  return c!;
+}

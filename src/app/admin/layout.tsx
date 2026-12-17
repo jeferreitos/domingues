@@ -4,7 +4,7 @@ import { requireAdminUser } from "@/server/session";
 export const dynamic = "force-dynamic";
 
 const links = [
-  ["/admin", "Pedidos"], ["/admin/pessoas", "Pessoas"], ["/admin/agenda", "Agenda"], ["/admin/materiais", "Materiais"], ["/admin/precos", "Preços"], ["/admin/turmas", "Turmas"],
+  ["/admin", "Pedidos"], ["/admin/pessoas", "Pessoas"], ["/admin/agenda", "Agenda"], ["/admin/materiais", "Materiais"], ["/admin/ebook", "E-book"], ["/admin/precos", "Preços"], ["/admin/turmas", "Turmas"],
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
