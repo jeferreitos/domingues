@@ -1,4 +1,4 @@
-export function SiteHeader({ children }: { children?: React.ReactNode }) {
+export function SiteHeader({ children, band = false }: { children?: React.ReactNode; band?: boolean }) {
   return (
     <header className="site-head">
       <div className="in">
@@ -8,7 +8,7 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
         </a>
         <div className="head-actions">{children}</div>
       </div>
-      <div className="band" />
+      {band && <div className="band" />}
     </header>
   );
 }

@@ -23,6 +23,7 @@ h1 { font-size:1.6rem; line-height:1.2; margin:0 0 4px; color:var(--night); }
 .sub { color:var(--muted); margin:0 0 18px; }
 
 /* ---------- Boas-vindas com foto ---------- */
+.site-head + main .welcome:first-child { margin-top:-34px; }
 .welcome { display:grid; grid-template-columns:96px 1fr; gap:16px; align-items:center; background:var(--white); border:1px solid var(--lilac-line); border-radius:var(--radius); padding:14px; margin:-34px 0 22px; position:relative; box-shadow:0 10px 30px rgba(18,2,47,.10); }
 .welcome img { width:96px; height:96px; object-fit:cover; object-position:50% 20%; border-radius:50%; border:3px solid var(--lilac-soft); }
 .welcome h1 { font-size:1.35rem; }
@@ -111,7 +112,9 @@ details { margin-top:6px; } summary { cursor:pointer; color:var(--royal); font-w
 .muted { color:var(--muted); font-size:.88rem; }
 .events { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
 .events li { display:grid; grid-template-columns:96px 1fr auto; gap:12px; align-items:center; background:var(--white); border:1px solid var(--lilac-line); border-radius:var(--radius); padding:12px 14px; }
-.events .when { font-weight:700; color:var(--royal); font-size:.88rem; text-transform:capitalize; }
+.events .when { font-weight:700; color:var(--royal); font-size:.88rem; }
+.events .when::first-letter { text-transform:uppercase; }
+.block h2.section { margin-top:24px; }
 .events .btn { margin:0; padding:9px 16px; }
 .done { color:var(--ok); margin:0; font-weight:600; }
 textarea { padding:12px; border:1.5px solid var(--lilac-line); border-radius:12px; font:inherit; background:var(--white); color:var(--ink); resize:vertical; }

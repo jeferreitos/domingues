@@ -118,7 +118,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     const r = await loadReal();
     return (
       <>
-        <SiteHeader>
+        <SiteHeader band>
           {r.isAdmin && <a className="link on-dark" href="/admin">Administração</a>}
           <Notifications initial={r.notifications} />
           <form action={sair}><button className="link">Sair</button></form>
@@ -140,7 +140,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   });
   return (
     <>
-      <SiteHeader><Notifications initial={DEMO_NOTIFICATIONS} /></SiteHeader>
+      <SiteHeader band><Notifications initial={DEMO_NOTIFICATIONS} /></SiteHeader>
       <main>
         <Welcome title="Clube Domingues" text="Tudo em um só lugar. O que você ainda não tem aparece com cadeado." />
         <div className="demo">
