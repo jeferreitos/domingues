@@ -3,6 +3,7 @@ import {
   accessRequests, auditLog, cohorts, entitlements, notifications, products, users,
 } from "@/db/schema";
 import { computeExpiry, effectiveAccess } from "@/domain";
+import { enrollInFutureEvents, removeFromFutureEvents } from "./groups";
 import { loadShowcaseInput } from "./showcase";
 import type { Db } from "./types";
 
@@ -58,7 +59,7 @@ export async function grantEntitlementManual(
   }
   if (expiresAt && expiresAt <= input.now) throw new AccessError("INVALID", "Expiração no passado");
 
-  return db.transaction(async (tx) => {
+  const ent = await db.transaction(async (tx) => {
     const [ent] = await tx.insert(entitlements).values({
       userId: input.userId, productId: input.productId, source: "MANUAL", status: "ACTIVE",
       startsAt: input.now, expiresAt, cohortId, grantedBy: input.actorId, note: input.note ?? null,
@@ -74,6 +75,9 @@ export async function grantEntitlementManual(
     });
     return ent!;
   });
+  // Produto em grupo: a pessoa já entra nos próximos encontros marcados.
+  await enrollInFutureEvents(db, { userId: input.userId, productId: input.productId, cohortId, now: input.now });
+  return ent;
 }
 
 export async function revokeEntitlement(
@@ -92,6 +96,9 @@ export async function revokeEntitlement(
       actorId: input.actorId, action: "entitlement.revoke", subjectType: "entitlement", subjectId: e.id,
       meta: { reason: input.reason },
     });
+    return e;
+  }).then(async (e) => {
+    await removeFromFutureEvents(db, { userId: e.userId, productId: e.productId, now: input.now });
   });
 }
 

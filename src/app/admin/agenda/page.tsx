@@ -2,7 +2,8 @@ import { asc, ne } from "drizzle-orm";
 import { Flash } from "@/components/Flash";
 import { products, users } from "@/db/schema";
 import { fmtDateTime } from "@/lib/format";
-import { listUpcomingEvents } from "@/server/adminContent";
+import { listCohorts } from "@/server/admin";
+import { listGroupMembers, listUpcomingEvents } from "@/server/adminContent";
 import { requireAdminUser } from "@/server/session";
 import { cancelarEncontro, criarEncontros } from "../actions";
 
@@ -14,6 +15,8 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   const prods = await db.select().from(products).where(ne(products.kind, "EBOOK")).orderBy(asc(products.sortOrder));
   const people = await db.select().from(users).orderBy(asc(users.name));
   const events = await listUpcomingEvents(db, new Date());
+  const turmas = await listCohorts(db);
+  const grupos = await listGroupMembers(db, new Date());
 
   return (
     <>
@@ -29,6 +32,9 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           <label>Pessoa (só para encontros individuais: terapia, mentoria, Despertar Digital)
             <select name="userId"><option value="">—</option>{people.map((u) => <option key={u.id} value={u.id}>{u.name} · {u.email}</option>)}</select>
           </label>
+          <label>Turma (só se o encontro for de uma turma específica; vazio = todo o grupo)
+            <select name="turmaId"><option value="">Todo o grupo</option>{turmas.map(({ c, product }) => <option key={c.id} value={c.id}>{product.name} · {c.name}</option>)}</select>
+          </label>
           <label>Título<input name="titulo" required placeholder="ex.: Encontro de estudo bíblico" /></label>
           <label>Primeira data<input name="data" type="date" required /></label>
           <label>Hora<input name="hora" type="time" required defaultValue="20:00" /></label>
@@ -43,6 +49,14 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           <button className="btn">Criar</button>
         </form>
       </section>
+      <h2 className="section">Quem está em cada grupo</h2>
+      <p className="sub">Quem tem o acesso ativo entra sozinho nos encontros do grupo, inclusive nos já marcados. Para mudar, use Pessoas.</p>
+      {grupos.map(({ product, members }) => (
+        <section key={product.id} className="card">
+          <h2>{product.name} <span className="badge">{members.length}</span></h2>
+          {members.length === 0 ? <span>Ninguém com acesso ativo.</span> : <p>{members.map((m) => m.cohort ? `${m.name} (${m.cohort})` : m.name).join(", ")}</p>}
+        </section>
+      ))}
       <h2 className="section">Próximos encontros</h2>
       {events.length === 0 ? <p className="empty-box">Nenhum encontro agendado.</p> : (
         <ul className="plain">

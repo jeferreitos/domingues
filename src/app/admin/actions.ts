@@ -77,7 +77,7 @@ export async function criarEncontros(form: FormData) {
       actorId: user.id, productId: val(form, "productId"), title: val(form, "titulo"),
       startDate: val(form, "data"), time: val(form, "hora"), durationMin: Number(val(form, "duracao") || 60),
       weeks: Number(val(form, "semanas") || 1), weekdays: form.getAll("dias").map(Number),
-      meetingUrl: val(form, "link"), hostName: val(form, "anfitriao"), userId: val(form, "userId") || undefined, now: new Date(),
+      meetingUrl: val(form, "link"), hostName: val(form, "anfitriao"), userId: val(form, "userId") || undefined, cohortId: val(form, "turmaId") || undefined, now: new Date(),
     }));
 }
 

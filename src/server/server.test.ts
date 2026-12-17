@@ -330,3 +330,35 @@ describe("privacidade (LGPD)", () => {
     expect(n.filter((x) => x.title.includes("exclusão"))).toHaveLength(1);
   });
 });
+
+import { listGroupMembers } from "./adminContent";
+
+describe("grupos: quem entra depois e turmas", () => {
+  const nowG = new Date("2026-03-10T12:00:00Z");
+  const mk = (cohortId?: string) => createEvents(db, { actorId: admin, productId: ids["estudo-biblico"]!, title: "Estudo", startDate: "2026-03-17", time: "20:00", durationMin: 60, weeks: 1, cohortId, now: nowG });
+  it("quem ganha acesso depois entra nos encontros já marcados; ao perder, sai", async () => {
+    await mk();
+    const ent = await grant(ids["estudo-biblico"]!);
+    const [ev] = await db.select().from(schema.calendarEvents);
+    const parts = await db.select().from(schema.eventParticipants).where(eq(schema.eventParticipants.eventId, ev!.id));
+    expect(parts.map((p) => p.userId)).toEqual([client]);
+    const rem = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, client));
+    expect(rem.some((n) => n.dedupeKey?.startsWith("reminder:"))).toBe(true);
+    expect((await listGroupMembers(db, nowG)).find((g) => g.product.slug === "estudo-biblico")!.members).toHaveLength(1);
+    await revokeEntitlement(db, { actorId: admin, entitlementId: ent.id, reason: "teste", now: nowG });
+    expect(await db.select().from(schema.eventParticipants)).toHaveLength(0);
+    const rem2 = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, client));
+    expect(rem2.some((n) => n.dedupeKey?.startsWith("reminder:"))).toBe(false);
+  });
+  it("encontro de turma só inscreve quem é da turma", async () => {
+    const t1 = await createCohort(db, { actorId: admin, productId: ids["d7-grupo"]!, name: "T1", startsAt: new Date("2026-03-01T00:00:00Z"), endsAt: new Date("2026-06-01T00:00:00Z") });
+    const t2 = await createCohort(db, { actorId: admin, productId: ids["d7-grupo"]!, name: "T2", startsAt: new Date("2026-03-01T00:00:00Z"), endsAt: new Date("2026-06-01T00:00:00Z") });
+    await grantEntitlementManual(db, { actorId: admin, userId: client, productId: ids["d7-grupo"]!, cohortId: t1.id, now: nowG });
+    await grantEntitlementManual(db, { actorId: admin, userId: client2, productId: ids["d7-grupo"]!, cohortId: t2.id, now: nowG });
+    const r = await createEvents(db, { actorId: admin, productId: ids["d7-grupo"]!, title: "D7 T1", startDate: "2026-03-17", time: "20:00", durationMin: 60, cohortId: t1.id, now: nowG });
+    expect(r.participants).toBe(1);
+    const parts = await db.select().from(schema.eventParticipants);
+    expect(parts.map((p) => p.userId)).toEqual([client]);
+    await expect(createEvents(db, { actorId: admin, productId: ids["estudo-biblico"]!, title: "x", startDate: "2026-03-17", time: "20:00", durationMin: 60, cohortId: t1.id, now: nowG })).rejects.toThrow(AccessError);
+  });
+});

@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, gt, inArray, like } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, like, or } from "drizzle-orm";
 import {
-  auditLog, calendarEvents, contentItems, entitlements, eventParticipants, notifications, products, sessionNotes, users,
+  auditLog, calendarEvents, cohorts, contentItems, entitlements, eventParticipants, notifications, products, sessionNotes, users,
 } from "@/db/schema";
 import { expandOccurrences, isEntitlementActive } from "@/domain";
 import { AccessError } from "./access";
@@ -24,7 +24,7 @@ export async function createEvents(
   input: {
     actorId: string; productId: string; title: string; startDate: string; time: string;
     durationMin: number; weeks?: number; weekdays?: number[];
-    meetingUrl?: string; hostName?: string; userId?: string; now: Date;
+    meetingUrl?: string; hostName?: string; userId?: string; cohortId?: string; now: Date;
   },
 ) {
   await requireAdmin(db, input.actorId);
@@ -45,8 +45,16 @@ export async function createEvents(
 
   // Quem entra nos encontros de grupo: acessos ativos (diretos) ao produto.
   let participants: string[] = input.userId ? [input.userId] : [];
+  let cohortId: string | null = null;
+  if (input.cohortId) {
+    if (oneToOne) throw new AccessError("INVALID", "Turma só vale para encontros em grupo");
+    const [c] = await db.select().from(cohorts).where(eq(cohorts.id, input.cohortId));
+    if (!c || c.productId !== product.id) throw new AccessError("INVALID", "Turma inválida para este produto");
+    cohortId = c.id;
+  }
   if (!oneToOne) {
-    const ents = await db.select().from(entitlements).where(eq(entitlements.productId, product.id));
+    const ents = (await db.select().from(entitlements).where(eq(entitlements.productId, product.id)))
+      .filter((e) => !cohortId || e.cohortId === cohortId);
     participants = [...new Set(ents.filter((e) => isEntitlementActive({
       id: e.id, userId: e.userId, productId: e.productId, status: e.status, startsAt: e.startsAt, expiresAt: e.expiresAt,
     }, input.now)).map((e) => e.userId))];
@@ -58,7 +66,7 @@ export async function createEvents(
       type: oneToOne ? "SESSION" : "GROUP_MEETING", productId: product.id, title: input.title.trim(),
       startsAt, endsAt: new Date(startsAt.getTime() + input.durationMin * 60_000),
       meetingUrl: input.meetingUrl?.trim() || null, hostName: input.hostName?.trim() || null,
-      capacity: oneToOne ? null : undefined, createdBy: input.actorId,
+      cohortId, capacity: oneToOne ? null : undefined, createdBy: input.actorId,
     }).returning();
     if (participants.length)
       await db.insert(eventParticipants).values(participants.map((userId) => ({ eventId: ev!.id, userId })));
@@ -167,4 +175,21 @@ export async function registerFile(db: Db, input: { actorId: string; productId: 
   }).returning();
   await db.insert(auditLog).values({ actorId: input.actorId, action: "content.file", subjectType: "content", subjectId: c!.id });
   return c!;
+}
+
+/** Quem está em cada grupo agora (produtos em grupo), para a equipe conferir. */
+export async function listGroupMembers(db: Db, now: Date) {
+  const groups = await db.select().from(products).where(inArray(products.kind, ["STUDY_GROUP", "MENTORING_GROUP"])).orderBy(asc(products.sortOrder));
+  const out = [];
+  for (const g of groups) {
+    const ents = await db.select({ e: entitlements, user: users, cohort: cohorts }).from(entitlements)
+      .innerJoin(users, eq(users.id, entitlements.userId))
+      .leftJoin(cohorts, eq(cohorts.id, entitlements.cohortId))
+      .where(eq(entitlements.productId, g.id));
+    const active = ents.filter((x) => isEntitlementActive({
+      id: x.e.id, userId: x.e.userId, productId: x.e.productId, status: x.e.status, startsAt: x.e.startsAt, expiresAt: x.e.expiresAt,
+    }, now));
+    out.push({ product: g, members: active.map((x) => ({ name: x.user.name, cohort: x.cohort?.name ?? null })) });
+  }
+  return out;
 }
