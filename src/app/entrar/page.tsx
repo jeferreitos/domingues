@@ -1,0 +1,38 @@
+import { headers } from "next/headers";
+import { InAppBrowserBanner } from "@/components/InAppBrowserBanner";
+import { isInAppBrowser } from "@/lib/inAppBrowser";
+import { criarConta, entrar, entrarComGoogle } from "./actions";
+
+export const metadata = { title: "Entrar — Clube Domingues" };
+
+export default async function Entrar({ searchParams }: { searchParams: Promise<{ aba?: string; erro?: string; ok?: string }> }) {
+  const { aba, erro, ok } = await searchParams;
+  const embutido = isInAppBrowser((await headers()).get("user-agent"));
+  const criar = aba === "criar";
+  return (
+    <main>
+      <h1>Clube Domingues</h1>
+      <p className="sub">{criar ? "Crie sua conta para ver tudo o que o clube oferece." : "Entre para continuar."}</p>
+      {embutido && <InAppBrowserBanner />}
+      {erro && <div className="demo" role="alert">{erro}</div>}
+      {ok && <div className="demo" role="status">{ok}</div>}
+
+      <form action={criar ? criarConta : entrar} className="form">
+        {criar && <label>Nome<input name="nome" required autoComplete="name" /></label>}
+        <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
+        <label>Senha<input name="senha" type="password" required minLength={criar ? 8 : undefined} autoComplete={criar ? "new-password" : "current-password"} /></label>
+        <button className="btn" type="submit">{criar ? "Criar conta" : "Entrar"}</button>
+      </form>
+
+      {!criar && <p><a href="/recuperar">Esqueci minha senha</a></p>}
+
+      <form action={entrarComGoogle}>
+        <button className="btn ghost" type="submit" disabled={embutido} title={embutido ? "Abra no navegador para usar o Google" : undefined}>
+          Continuar com Google
+        </button>
+      </form>
+
+      <p>{criar ? <>Já tem conta? <a href="/entrar">Entrar</a></> : <>Primeira vez? <a href="/entrar?aba=criar">Criar conta</a></>}</p>
+    </main>
+  );
+}

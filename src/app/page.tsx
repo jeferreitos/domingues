@@ -1,4 +1,7 @@
+import { redirect } from "next/navigation";
 import { buildShowcase, formatBRL, type ShowcaseState } from "@/domain";
+import { supabaseConfigured } from "@/lib/supabase/env";
+import { sair } from "./entrar/actions";
 import { PRODUCT_SEEDS } from "@/catalog/products.seed";
 import { Notifications } from "@/components/Notifications";
 import { DEMO_NOTIFICATIONS, DEMO_NOW, PROFILES, demoPrices, demoProducts } from "@/demo/data";
@@ -70,7 +73,53 @@ function Badge({ st }: { st: ShowcaseState }) {
   return <span className="badge lock">🔒</span>;
 }
 
+type Entry = { id: string; slug: string; name: string };
+
+async function loadReal() {
+  const [{ supabaseServer }, { getDb }, { ensureAppUser }, { loadShowcaseInput }, { listForUser }] = await Promise.all([
+    import("@/lib/supabase/server"), import("@/db/client"), import("@/server/appUser"),
+    import("@/server/showcase"), import("@/server/notifications"),
+  ]);
+  const supabase = await supabaseServer();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user?.email) redirect("/entrar");
+  const db = getDb();
+  const now = new Date();
+  const user = await ensureAppUser(db, {
+    id: data.user.id, email: data.user.email, emailVerified: !!data.user.email_confirmed_at,
+    name: (data.user.user_metadata?.name as string | undefined) ?? null,
+  });
+  const input = await loadShowcaseInput(db, user.id, now);
+  const { items } = await listForUser(db, user.id, now);
+  const rel = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+  return {
+    entries: input.catalog as Entry[],
+    showcase: buildShowcase(input),
+    notifications: items.map((n) => ({ id: n.id, title: n.title, body: n.body, when: rel(n.sendAt), read: !!n.readAt })),
+    userName: user.name,
+  };
+}
+
 export default async function Home({ searchParams }: { searchParams: Promise<{ perfil?: string }> }) {
+  if (supabaseConfigured() && process.env.DATABASE_URL) {
+    const r = await loadReal();
+    return (
+      <main>
+        <div className="top">
+          <div>
+            <h1>Olá, {r.userName.split(" ")[0]}</h1>
+            <p className="sub">Tudo em um só lugar. O que você ainda não tem aparece com cadeado.</p>
+          </div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <Notifications initial={r.notifications} />
+            <form action={sair}><button className="link">Sair</button></form>
+          </div>
+        </div>
+        <Cards entries={r.entries} showcase={r.showcase} />
+      </main>
+    );
+  }
+
   const { perfil } = await searchParams;
   const key = perfil && perfil in PROFILES ? perfil : "visitante";
   const profile = PROFILES[key]!;
@@ -78,7 +127,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     userId: "demo", now: DEMO_NOW, products: demoProducts, prices: demoPrices,
     entitlements: profile.entitlements, accessRequests: profile.accessRequests,
   });
-
   return (
     <main>
       <div className="top">
@@ -98,20 +146,25 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
         </div>
         <div style={{ marginTop: 6 }}>{profile.description}</div>
       </div>
-
-      <div className="grid">
-        {PRODUCT_SEEDS.map((s) => {
-          const st = showcase.get(s.slug)!;
-          const locked = st.state !== "OWNED";
-          return (
-            <section key={s.slug} className={`card${locked ? " locked" : ""}`}>
-              <h2>{s.name} <Badge st={st} /></h2>
-              <p>{FRIENDLY[s.slug]}</p>
-              <Action st={st} />
-            </section>
-          );
-        })}
-      </div>
+      <Cards entries={PRODUCT_SEEDS.map((s) => ({ id: s.slug, slug: s.slug, name: s.name }))} showcase={showcase} />
     </main>
+  );
+}
+
+function Cards({ entries, showcase }: { entries: Entry[]; showcase: Map<string, ShowcaseState> }) {
+  return (
+    <div className="grid">
+      {entries.map((e) => {
+        const st = showcase.get(e.id);
+        if (!st) return null;
+        return (
+          <section key={e.id} className={`card${st.state !== "OWNED" ? " locked" : ""}`}>
+            <h2>{e.name} <Badge st={st} /></h2>
+            <p>{FRIENDLY[e.slug]}</p>
+            <Action st={st} />
+          </section>
+        );
+      })}
+    </div>
   );
 }

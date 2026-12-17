@@ -146,3 +146,25 @@ describe("avisos dentro do app", () => {
     expect((await listForUser(db, client, at24)).items).toHaveLength(1);
   });
 });
+
+import { ensureAppUser } from "./appUser";
+
+describe("vínculo conta Supabase ↔ users", () => {
+  it("cria na primeira vez e reaproveita nas próximas", async () => {
+    const a = await ensureAppUser(db, { id: "00000000-0000-0000-0000-0000000000a1", email: "Nova@X.com", emailVerified: true, name: "Nova" });
+    const b = await ensureAppUser(db, { id: "00000000-0000-0000-0000-0000000000a1", email: "nova@x.com", emailVerified: true });
+    expect(b.id).toBe(a.id);
+    expect(a.email).toBe("nova@x.com");
+    expect(a.role).toBe("CLIENT");
+  });
+  it("vincula cliente existente pelo e-mail só se verificado", async () => {
+    const auth = "00000000-0000-0000-0000-0000000000b2";
+    await expect(ensureAppUser(db, { id: auth, email: "a@x.com", emailVerified: false })).rejects.toThrow();
+    const u = await ensureAppUser(db, { id: auth, email: "a@x.com", emailVerified: true });
+    expect(u.id).toBe(client); // a mesma Ana pré-existente
+  });
+  it("não rouba conta já vinculada a outra identidade", async () => {
+    await ensureAppUser(db, { id: "00000000-0000-0000-0000-0000000000c3", email: "a@x.com", emailVerified: true });
+    await expect(ensureAppUser(db, { id: "00000000-0000-0000-0000-0000000000d4", email: "a@x.com", emailVerified: true })).rejects.toThrow();
+  });
+});
