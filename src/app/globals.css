@@ -39,3 +39,5 @@ h1 { font-size: 1.5rem; margin: 8px 0 4px; }
 .form label { display:grid; gap:4px; font-size:.9rem; color:var(--muted); }
 .form input { padding:12px; border:1px solid var(--line); border-radius:10px; font:inherit; background:#fff; color:var(--ink); }
 a { color:var(--brand); }
+
+a.btn { display:inline-block; text-decoration:none; }

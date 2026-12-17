@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { buildShowcase, formatBRL, type ShowcaseState } from "@/domain";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { sair } from "./entrar/actions";
+import { quererConversar } from "./actions";
+import { whatsappLink } from "@/config";
 import { PRODUCT_SEEDS } from "@/catalog/products.seed";
 import { Notifications } from "@/components/Notifications";
 import { DEMO_NOTIFICATIONS, DEMO_NOW, PROFILES, demoPrices, demoProducts } from "@/demo/data";
@@ -19,7 +21,7 @@ function dateBR(d: Date | null) {
   return d ? d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null;
 }
 
-function Action({ st }: { st: ShowcaseState }) {
+function Action({ st, productId, name, real }: { st: ShowcaseState; productId: string; name: string; real: boolean }) {
   switch (st.state) {
     case "OWNED":
       return (
@@ -52,11 +54,20 @@ function Action({ st }: { st: ShowcaseState }) {
       return (
         <>
           <span>Acesso por conversa com a equipe.</span>
-          <button className="btn ghost">Quero conversar</button>
+          {real ? (
+            <form action={quererConversar.bind(null, productId)}><button className="btn ghost">Quero conversar</button></form>
+          ) : (
+            <a className="btn ghost" href={whatsappLink(`Olá! Tenho interesse em: ${name}.`)}>Quero conversar</a>
+          )}
         </>
       );
     case "GATED_PENDING":
-      return <span>{st.status === "CALL_SCHEDULED" ? "Sua call está agendada." : "Pedido recebido — a equipe vai entrar em contato."}</span>;
+      return (
+        <>
+          <span>{st.status === "CALL_SCHEDULED" ? "Sua call está agendada." : "Pedido recebido — a equipe vai entrar em contato."}</span>
+          <a className="btn ghost" href={whatsappLink(`Olá! Sobre meu pedido de: ${name}.`)}>Falar no WhatsApp</a>
+        </>
+      );
     case "GATED_REJECTED":
       return <span>Este produto não está disponível para você no momento.</span>;
     case "NO_PRICE":
@@ -115,7 +126,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
             <form action={sair}><button className="link">Sair</button></form>
           </div>
         </div>
-        <Cards entries={r.entries} showcase={r.showcase} />
+        <Cards entries={r.entries} showcase={r.showcase} real />
       </main>
     );
   }
@@ -146,12 +157,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
         </div>
         <div style={{ marginTop: 6 }}>{profile.description}</div>
       </div>
-      <Cards entries={PRODUCT_SEEDS.map((s) => ({ id: s.slug, slug: s.slug, name: s.name }))} showcase={showcase} />
+      <Cards entries={PRODUCT_SEEDS.map((s) => ({ id: s.slug, slug: s.slug, name: s.name }))} showcase={showcase} real={false} />
     </main>
   );
 }
 
-function Cards({ entries, showcase }: { entries: Entry[]; showcase: Map<string, ShowcaseState> }) {
+function Cards({ entries, showcase, real }: { entries: Entry[]; showcase: Map<string, ShowcaseState>; real: boolean }) {
   return (
     <div className="grid">
       {entries.map((e) => {
@@ -161,7 +172,7 @@ function Cards({ entries, showcase }: { entries: Entry[]; showcase: Map<string, 
           <section key={e.id} className={`card${st.state !== "OWNED" ? " locked" : ""}`}>
             <h2>{e.name} <Badge st={st} /></h2>
             <p>{FRIENDLY[e.slug]}</p>
-            <Action st={st} />
+            <Action st={st} productId={e.id} name={e.name} real={real} />
           </section>
         );
       })}
