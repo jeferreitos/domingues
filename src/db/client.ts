@@ -12,6 +12,12 @@ const globalForDb = globalThis as unknown as { __sql?: ReturnType<typeof postgre
 export function getDb() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL não configurada");
-  globalForDb.__sql ??= postgres(url, { prepare: false, max: 1 });
+  const local = /localhost|127\.0\.0\.1/.test(url);
+  globalForDb.__sql ??= postgres(url, {
+    prepare: false, max: 1,
+    ssl: local ? false : "require", // Supabase exige TLS
+    connect_timeout: 8, // falha rápido em vez de travar a página
+    idle_timeout: 20,
+  });
   return drizzle(globalForDb.__sql, { schema });
 }
