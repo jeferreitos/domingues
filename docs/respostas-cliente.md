@@ -23,6 +23,6 @@
 - **Terapia:** vende sessão avulsa ou pacote? "Parar a terapia" = acabaram os créditos? (define a expiração)
 - **D7 grupo:** duração do encontro, nº de semanas da 1ª turma, vagas
 - **D7 individual:** duração de cada encontro
-- **E-book:** o arquivo; preço
+- **E-book:** o arquivo (preço definido: R$ 29,90 visitante / R$ 14,90 quem já tem produto)
 - **Hotmart:** e-book já vende lá; decidido **não integrar por enquanto**. Resta combinar como os compradores atuais entram no app (P14)
 - Pergunta 1 não veio nas respostas

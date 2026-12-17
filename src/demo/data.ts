@@ -13,7 +13,7 @@ const DEMO_PRICES: Record<string, [member: number, visitor: number]> = {
   "jornada-d7": [150000, 200000],
   "d7-grupo": [90000, 120000],
   "estudo-biblico": [4900, 7900],
-  ebook: [2900, 4900],
+  ebook: [1490, 2990], // preço real definido pelo cliente
   "despertar-digital": [120000, 160000],
 };
 

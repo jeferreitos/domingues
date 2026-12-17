@@ -191,3 +191,17 @@ describe("créditos de sessão", () => {
     expect(consumesCredit("ATTENDED")).toBe(true);
   });
 });
+
+describe("preço do e-book (definido pelo cliente)", () => {
+  const products = [prod("terapia"), prod("ebook", { grantsMembership: false })];
+  const prices = [price("ebook", "VISITOR", 2990), price("ebook", "MEMBER", 1490), price("terapia", "VISITOR", 1)];
+  const base = { userId: "u1", now, products, prices, accessRequests: [] as AccessRequestRecord[] };
+  it("nunca comprou: R$ 29,90", () => {
+    const e = buildShowcase({ ...base, entitlements: [] }).get("ebook")!;
+    expect(e.state === "BUYABLE" && e.price.amountCents).toBe(2990);
+  });
+  it("já tem produto: R$ 14,90 com 29,90 riscado", () => {
+    const e = buildShowcase({ ...base, entitlements: [ent("terapia")] }).get("ebook")!;
+    expect(e.state === "BUYABLE" && [e.price.amountCents, e.price.visitorAmountCents]).toEqual([1490, 2990]);
+  });
+});

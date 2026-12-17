@@ -49,8 +49,8 @@ export const PRODUCT_SEEDS: ProductSeed[] = [
   },
   {
     slug: "ebook", name: "E-book", kind: "EBOOK", acquisition: "OPEN", grantsMembership: false,
-    expiryPolicy: "NEVER", memberPriceCents: null, visitorPriceCents: null,
-    notes: "Só download do arquivo (sem leitor no app). Arquivo ainda não recebido.",
+    expiryPolicy: "NEVER", memberPriceCents: 1490, visitorPriceCents: 2990,
+    notes: "R$ 29,90 para quem nunca comprou na comunidade; R$ 14,90 (29,90 riscado) para quem já tem algum produto. Só download do arquivo (sem leitor no app). Arquivo ainda não recebido.",
   },
   {
     slug: "despertar-digital", name: "Despertar Digital", kind: "CONTENT_MENTORING", acquisition: "GATED", grantsMembership: true,
