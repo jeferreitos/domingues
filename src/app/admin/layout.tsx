@@ -1,0 +1,23 @@
+import { SiteHeader } from "@/components/SiteHeader";
+import { requireAdminUser } from "@/server/session";
+
+export const dynamic = "force-dynamic";
+
+const links = [
+  ["/admin", "Pedidos"], ["/admin/pessoas", "Pessoas"], ["/admin/precos", "Preços"], ["/admin/turmas", "Turmas"],
+];
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  await requireAdminUser();
+  return (
+    <>
+      <SiteHeader><a className="link on-dark" href="/">Ver como cliente</a></SiteHeader>
+      <main>
+        <nav className="admin-nav" aria-label="Administração">
+          {links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+        </nav>
+        {children}
+      </main>
+    </>
+  );
+}

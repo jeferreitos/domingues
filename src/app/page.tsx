@@ -109,6 +109,7 @@ async function loadReal() {
     showcase: buildShowcase(input),
     notifications: items.map((n) => ({ id: n.id, title: n.title, body: n.body, when: rel(n.sendAt), read: !!n.readAt })),
     userName: user.name,
+    isAdmin: user.role === "ADMIN",
   };
 }
 
@@ -118,6 +119,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     return (
       <>
         <SiteHeader>
+          {r.isAdmin && <a className="link on-dark" href="/admin">Administração</a>}
           <Notifications initial={r.notifications} />
           <form action={sair}><button className="link">Sair</button></form>
         </SiteHeader>

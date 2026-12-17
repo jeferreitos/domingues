@@ -168,3 +168,41 @@ describe("vínculo conta Supabase ↔ users", () => {
     await expect(ensureAppUser(db, { id: "00000000-0000-0000-0000-0000000000d4", email: "a@x.com", emailVerified: true })).rejects.toThrow();
   });
 });
+
+import { createCohort, listAccessRequests, listPeople, listPrices, setPrice } from "./admin";
+
+describe("painel de administração", () => {
+  it("lista pedidos abertos e pessoas com acessos ativos", async () => {
+    await requestAccess(db, { userId: client, productId: ids["jornada-d7"]! });
+    const open = await listAccessRequests(db, { onlyOpen: true });
+    expect(open).toHaveLength(1);
+    expect(open[0]!.user.email).toBe("a@x.com");
+    await grantEntitlementManual(db, { actorId: admin, userId: client, productId: ids["terapia"]!, now });
+    const all = await listPeople(db, now);
+    expect(all.find((p) => p.user.id === client)!.active.map((a) => a.productName)).toEqual(["Terapia"]);
+    expect((await listPeople(db, now, "bia")).map((p) => p.user.id)).toEqual([client2]);
+  });
+  it("preço: só admin; guarda histórico; null retira; mesmo valor não duplica", async () => {
+    const t = ids["terapia"]!;
+    await expect(setPrice(db, { actorId: client, productId: t, audience: "VISITOR", amountCents: 100, now })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(setPrice(db, { actorId: admin, productId: t, audience: "VISITOR", amountCents: -5, now })).rejects.toMatchObject({ code: "INVALID" });
+    const later = new Date("2026-03-11T12:00:00Z");
+    await setPrice(db, { actorId: admin, productId: t, audience: "VISITOR", amountCents: 25000, now: later });
+    await setPrice(db, { actorId: admin, productId: t, audience: "VISITOR", amountCents: 25000, now: later }); // igual: ignora
+    let row = (await listPrices(db, later)).find((r) => r.product.id === t)!;
+    expect(row.visitorCents).toBe(25000);
+    expect(row.memberCents).toBe(15000);
+    // histórico: o preço antigo continua valendo para o passado
+    expect((await listPrices(db, now)).find((r) => r.product.id === t)!.visitorCents).toBe(20000);
+    await setPrice(db, { actorId: admin, productId: t, audience: "MEMBER", amountCents: null, now: later });
+    row = (await listPrices(db, new Date("2026-03-12T00:00:00Z"))).find((r) => r.product.id === t)!;
+    expect(row.memberCents).toBeNull();
+    const logs = (await db.select().from(schema.auditLog)).filter((l) => l.action === "price.set");
+    expect(logs).toHaveLength(2);
+  });
+  it("turmas: valida datas", async () => {
+    await expect(createCohort(db, { actorId: admin, productId: ids["d7-grupo"]!, name: "T1", startsAt: now, endsAt: now })).rejects.toMatchObject({ code: "INVALID" });
+    const c = await createCohort(db, { actorId: admin, productId: ids["d7-grupo"]!, name: " T1 ", startsAt: now, endsAt: new Date("2026-06-01T00:00:00Z"), capacity: 20 });
+    expect(c.name).toBe("T1");
+  });
+});

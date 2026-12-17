@@ -1,0 +1,70 @@
+import { Flash } from "@/components/Flash";
+import { fmtDate } from "@/lib/format";
+import { listCohorts, listPeople } from "@/server/admin";
+import { requireAdminUser } from "@/server/session";
+import { products as productsTable } from "@/db/schema";
+import { asc } from "drizzle-orm";
+import { liberarAcesso, revogarAcesso } from "../actions";
+
+export default async function Pessoas({ searchParams }: { searchParams: Promise<{ q?: string; ok?: string; erro?: string }> }) {
+  const { q, ok, erro } = await searchParams;
+  const { db } = await requireAdminUser();
+  const [people, prods, turmas] = await Promise.all([
+    listPeople(db, new Date(), q), db.select().from(productsTable).orderBy(asc(productsTable.sortOrder)), listCohorts(db),
+    ]);
+  return (
+    <>
+      <h1>Pessoas</h1>
+      <p className="sub">Libere ou remova o acesso de alguém a um produto. Tudo fica registrado.</p>
+      <Flash ok={ok} erro={erro} />
+      <form className="inline-form" action="/admin/pessoas">
+        <input name="q" defaultValue={q} placeholder="Buscar por nome, e-mail ou celular" />
+        <button className="btn">Buscar</button>
+      </form>
+      {people.length === 0 && <p className="empty-box">Ninguém encontrado.</p>}
+      <div className="grid">
+        {people.map(({ user, active }) => (
+          <section key={user.id} className="card">
+            <h2>{user.name} {user.role === "ADMIN" && <span className="badge">admin</span>}</h2>
+            <p>{user.email}{user.phone ? ` · ${user.phone}` : ""}</p>
+            {active.length === 0 ? <span>Sem acessos ativos.</span> : (
+              <ul className="plain">
+                {active.map((a) => (
+                  <li key={a.id}>
+                    <b>{a.productName}</b> · até {fmtDate(a.expiresAt)}
+                    <form action={revogarAcesso} className="inline-form small">
+                      <input type="hidden" name="id" value={a.id} />
+                      <input name="motivo" placeholder="Motivo para remover" required />
+                      <button className="btn ghost">Remover</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <details>
+              <summary>Liberar um produto</summary>
+              <form action={liberarAcesso} className="form">
+                <input type="hidden" name="userId" value={user.id} />
+                <label>Produto
+                  <select name="productId" required>
+                    {prods.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
+                </label>
+                <label>Turma (só para produtos em grupo)
+                  <select name="turmaId"><option value="">—</option>
+                    {turmas.map(({ c, product }) => <option key={c.id} value={c.id}>{product.name} · {c.name}</option>)}
+                  </select>
+                </label>
+                <label>Vence em (deixe vazio para seguir a regra do produto)
+                  <input name="vencimento" type="date" />
+                </label>
+                <label>Observação<input name="nota" /></label>
+                <button className="btn">Liberar acesso</button>
+              </form>
+            </details>
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}

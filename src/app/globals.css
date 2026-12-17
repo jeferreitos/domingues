@@ -82,3 +82,23 @@ h1 { font-size:1.6rem; line-height:1.2; margin:0 0 4px; color:var(--night); }
 .empty { padding:14px; color:var(--muted); margin:0; }
 .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:20px; width:min(420px,92vw); background:var(--night); color:var(--off); border:1px solid var(--royal); border-radius:14px; padding:14px 16px; display:flex; justify-content:space-between; gap:12px; align-items:center; box-shadow:0 10px 30px rgba(0,0,0,.35); z-index:20; }
 .toast .link { color:var(--lilac); font-weight:700; }
+
+/* ---------- Administração ---------- */
+.on-dark { color:var(--lilac-soft) !important; }
+.admin-nav { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 18px; }
+.admin-nav a { padding:7px 14px; border-radius:999px; background:var(--white); border:1px solid var(--lilac-line); text-decoration:none; font-weight:600; font-size:.9rem; }
+.admin-nav a:hover { background:var(--lilac-soft); }
+.section { font-size:1.05rem; margin:26px 0 8px; color:var(--night); }
+.flash { padding:10px 14px; border-radius:12px; margin:0 0 14px; font-size:.92rem; }
+.flash.ok { background:#e5f4ec; color:#1f6246; border:1px solid #bfe3cf; }
+.flash.err { background:#fbe9e7; color:#9a2b1d; border:1px solid #f1c3bd; }
+.empty-box { padding:16px; text-align:center; color:var(--muted); background:var(--white); border:1px dashed var(--lilac-line); border-radius:var(--radius); }
+.plain { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
+.plain li { font-size:.92rem; }
+.inline-form { display:flex; flex-wrap:wrap; gap:8px; align-items:end; margin-top:6px; }
+.inline-form.small { margin-top:4px; }
+.inline-form label { display:grid; gap:3px; font-size:.8rem; color:var(--muted); }
+.inline-form input, select, .form select { padding:10px; border:1.5px solid var(--lilac-line); border-radius:10px; font:inherit; background:var(--white); color:var(--ink); }
+.inline-form input { min-width:140px; flex:1; }
+.inline-form .btn { margin-top:0; }
+details { margin-top:6px; } summary { cursor:pointer; color:var(--royal); font-weight:600; }
