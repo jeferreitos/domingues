@@ -1,0 +1,35 @@
+import { eq, asc } from "drizzle-orm";
+import { accessRequests, entitlements, productPrices, products } from "@/db/schema";
+import type { ShowcaseInput } from "@/domain";
+import type { Db } from "./types";
+
+/** Carrega do banco tudo que o motor precisa para montar a vitrine de um usuário. */
+export async function loadShowcaseInput(db: Db, userId: string, now: Date): Promise<ShowcaseInput & { catalog: { id: string; slug: string; name: string }[] }> {
+  const [prods, prices, ents, reqs] = await Promise.all([
+    db.select().from(products).where(eq(products.active, true)).orderBy(asc(products.sortOrder)),
+    db.select().from(productPrices),
+    db.select().from(entitlements).where(eq(entitlements.userId, userId)),
+    db.select().from(accessRequests).where(eq(accessRequests.userId, userId)).orderBy(asc(accessRequests.createdAt)),
+  ]);
+  return {
+    userId, now,
+    catalog: prods.map((p) => ({ id: p.id, slug: p.slug, name: p.name })),
+    products: prods.map((p) => ({
+      id: p.id, slug: p.slug, acquisition: p.acquisition, grantsMembership: p.grantsMembership,
+      includesAllProducts: p.includesAllProducts, expiryPolicy: p.expiryPolicy, expiryDays: p.expiryDays,
+      expiryDate: p.expiryDate, expiryWarningDays: p.expiryWarningDays, active: p.active,
+    })),
+    prices: prices.map((p) => ({
+      productId: p.productId, audience: p.audience, amountCents: p.amountCents,
+      maxInstallments: p.maxInstallments, validFrom: p.validFrom, validUntil: p.validUntil,
+    })),
+    entitlements: ents.map((e) => ({
+      id: e.id, userId: e.userId, productId: e.productId, status: e.status,
+      startsAt: e.startsAt, expiresAt: e.expiresAt, sessionsTotal: e.sessionsTotal, sessionsUsed: e.sessionsUsed,
+    })),
+    accessRequests: reqs.map((r) => ({
+      userId: r.userId, productId: r.productId, status: r.status, approvalExpiresAt: r.approvalExpiresAt,
+    })),
+  };
+}
+

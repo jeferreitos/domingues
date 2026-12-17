@@ -16,6 +16,8 @@ Um único app onde a pessoa entra pelo produto que comprou, vê a vitrine comple
 | Modelo de dados (Drizzle/Postgres) + migração inicial | pronto (`src/db/schema`, `drizzle/`) |
 | Motor de regras (preço, acesso, expiração, vitrine, agenda) | pronto, com testes (`src/domain`) |
 | Catálogo-semente | estrutura pronta, preços/regras aguardando cliente |
+| Regras de liberação manual, pedido de acesso e aprovação (com auditoria), testadas num Postgres em memória | pronto (`src/server`) |
+| Banco no Supabase (São Paulo): tabelas, RLS, bucket, catálogo | no ar |
 | App Next.js (PWA) com vitrine em modo demonstração | pronto (`npm run dev`, seletor de perfis na tela) |
 | Pagamentos, Google Agenda, push, login, painel admin | próximas fases (ver roadmap) |
 

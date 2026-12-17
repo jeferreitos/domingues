@@ -1,0 +1,110 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { eq } from "drizzle-orm";
+import * as schema from "@/db/schema";
+import { buildShowcase, canPurchase } from "@/domain";
+import { PRODUCT_SEEDS } from "@/catalog/products.seed";
+import { decideAccessRequest, grantEntitlementManual, requestAccess, revokeEntitlement, AccessError } from "./access";
+import { loadShowcaseInput } from "./showcase";
+import type { Db } from "./types";
+
+const now = new Date("2026-03-10T12:00:00Z");
+let db: Db;
+const ids: Record<string, string> = {};
+let admin: string, client: string, client2: string;
+
+beforeEach(async () => {
+  const pg = new PGlite();
+  const d = drizzle(pg, { schema });
+  await migrate(d, { migrationsFolder: "./drizzle" });
+  db = d as unknown as Db;
+  const u = await db.insert(schema.users).values([
+    { name: "Keisy", email: "k@x.com", phone: "+5521900000001", role: "ADMIN" },
+    { name: "Ana", email: "a@x.com", phone: "+5521900000002" },
+    { name: "Bia", email: "b@x.com", phone: "+5521900000003" },
+  ]).returning();
+  [admin, client, client2] = u.map((x) => x.id) as [string, string, string];
+  const ps = await db.insert(schema.products).values(PRODUCT_SEEDS.map((s, i) => ({
+    slug: s.slug, name: s.name, kind: s.kind, acquisition: s.acquisition, grantsMembership: s.grantsMembership,
+    includesAllProducts: s.includesAllProducts ?? false, expiryPolicy: s.expiryPolicy, expiryDays: s.expiryDays ?? null, sortOrder: i,
+  }))).returning();
+  for (const p of ps) ids[p.slug] = p.id;
+  await db.insert(schema.productPrices).values([
+    { productId: ids["terapia"]!, audience: "VISITOR", amountCents: 20000, validFrom: new Date("2026-01-01T00:00:00Z") },
+    { productId: ids["terapia"]!, audience: "MEMBER", amountCents: 15000, validFrom: new Date("2026-01-01T00:00:00Z") },
+    { productId: ids["jornada-d7"]!, audience: "VISITOR", amountCents: 100000, validFrom: new Date("2026-01-01T00:00:00Z") },
+  ]);
+});
+
+const grant = (productId: string, extra = {}) =>
+  grantEntitlementManual(db, { actorId: admin, userId: client, productId, now, ...extra });
+
+describe("liberação manual", () => {
+  it("só administrador libera", async () => {
+    await expect(grantEntitlementManual(db, { actorId: client2, userId: client, productId: ids["terapia"]!, now }))
+      .rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+  it("libera, audita e notifica; vitrine passa a mostrar OWNED", async () => {
+    const e = await grant(ids["jornada-d7"]!);
+    expect(e.expiresAt).toEqual(new Date(now.getTime() + 49 * 86_400_000)); // 7 semanas
+    expect((await db.select().from(schema.auditLog))[0]).toMatchObject({ action: "entitlement.grant", actorId: admin });
+    expect((await db.select().from(schema.notifications))[0]).toMatchObject({ kind: "ACCESS_GRANTED", userId: client });
+    const s = buildShowcase(await loadShowcaseInput(db, client, now));
+    expect(s.get(ids["jornada-d7"]!)).toMatchObject({ state: "OWNED", via: "DIRECT" });
+    // D7 individual libera tudo
+    expect(s.get(ids["terapia"]!)).toMatchObject({ state: "OWNED", via: "INCLUDED" });
+  });
+  it("não duplica acesso direto", async () => {
+    await grant(ids["terapia"]!);
+    await expect(grant(ids["terapia"]!)).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+  it("produto de turma exige turma ou data", async () => {
+    await expect(grant(ids["d7-grupo"]!)).rejects.toMatchObject({ code: "INVALID" });
+    const [c] = await db.insert(schema.cohorts).values({
+      productId: ids["d7-grupo"]!, name: "Turma 1", startsAt: now, endsAt: new Date("2026-05-01T00:00:00Z"),
+    }).returning();
+    const e = await grant(ids["d7-grupo"]!, { cohortId: c!.id });
+    expect(e.expiresAt).toEqual(new Date("2026-05-01T00:00:00Z"));
+    await expect(grantEntitlementManual(db, { actorId: admin, userId: client2, productId: ids["terapia"]!, now, cohortId: c!.id }))
+      .rejects.toMatchObject({ code: "INVALID" });
+  });
+  it("revogar exige motivo e bloqueia o acesso", async () => {
+    const e = await grant(ids["terapia"]!);
+    await expect(revokeEntitlement(db, { actorId: admin, entitlementId: e.id, reason: " ", now })).rejects.toBeInstanceOf(AccessError);
+    await revokeEntitlement(db, { actorId: admin, entitlementId: e.id, reason: "Pedido do cliente", now });
+    const s = buildShowcase(await loadShowcaseInput(db, client, now));
+    expect(s.get(ids["terapia"]!)?.state).toBe("BUYABLE");
+    await expect(revokeEntitlement(db, { actorId: admin, entitlementId: e.id, reason: "x", now })).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+});
+
+describe("produto fechado: pedido → aprovação → compra", () => {
+  it("fluxo completo", async () => {
+    const d7 = ids["jornada-d7"]!;
+    let s = await loadShowcaseInput(db, client, now);
+    expect(buildShowcase(s).get(d7)?.state).toBe("GATED_LOCKED");
+    expect(canPurchase(s, d7)).toMatchObject({ ok: false, reason: "GATED_NOT_APPROVED" });
+
+    const r1 = await requestAccess(db, { userId: client, productId: d7, message: "Quero a jornada" });
+    const r2 = await requestAccess(db, { userId: client, productId: d7 }); // idempotente
+    expect(r2.id).toBe(r1.id);
+    s = await loadShowcaseInput(db, client, now);
+    expect(buildShowcase(s).get(d7)?.state).toBe("GATED_PENDING");
+
+    await expect(decideAccessRequest(db, { actorId: client2, requestId: r1.id, decision: "APPROVED", now }))
+      .rejects.toMatchObject({ code: "FORBIDDEN" });
+    await decideAccessRequest(db, { actorId: admin, requestId: r1.id, decision: "APPROVED", now });
+    s = await loadShowcaseInput(db, client, now);
+    expect(buildShowcase(s).get(d7)?.state).toBe("GATED_APPROVED");
+    expect(canPurchase(s, d7)).toMatchObject({ ok: true });
+    await expect(decideAccessRequest(db, { actorId: admin, requestId: r1.id, decision: "REJECTED", now }))
+      .rejects.toMatchObject({ code: "CONFLICT" });
+    const audit = await db.select().from(schema.auditLog).where(eq(schema.auditLog.subjectId, r1.id));
+    expect(audit[0]?.action).toBe("access_request.approved");
+  });
+  it("produto aberto não aceita pedido", async () => {
+    await expect(requestAccess(db, { userId: client, productId: ids["terapia"]! })).rejects.toMatchObject({ code: "INVALID" });
+  });
+});
