@@ -310,3 +310,23 @@ describe("admin vê tudo liberado", () => {
     expect([...normal.values()].some((s) => s.state !== "OWNED")).toBe(true);
   });
 });
+
+import { exportUserData, requestDeletion } from "./privacy";
+
+describe("privacidade (LGPD)", () => {
+  it("exporta os dados da pessoa sem anotações internas", async () => {
+    await addNote(db, { actorId: admin, clientId: client, productId: ids["terapia"]!, kind: "NOTE", visibility: "CLIENT_VISIBLE", body: "visivel" });
+    await addNote(db, { actorId: admin, clientId: client, productId: ids["terapia"]!, kind: "NOTE", visibility: "STAFF_ONLY", body: "segredo interno" });
+    const d = await exportUserData(db, client, now);
+    expect(d!.cadastro.email).toBe("a@x.com");
+    const txt = JSON.stringify(d);
+    expect(txt).toContain("visivel");
+    expect(txt).not.toContain("segredo interno");
+  });
+  it("pedido de exclusão avisa admins uma vez por dia", async () => {
+    await requestDeletion(db, client, now);
+    await requestDeletion(db, client, now);
+    const n = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, admin));
+    expect(n.filter((x) => x.title.includes("exclusão"))).toHaveLength(1);
+  });
+});

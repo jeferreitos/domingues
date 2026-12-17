@@ -135,6 +135,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
         <SiteHeader band>
           {r.isAdmin && <a className="link on-dark" href="/admin">Administração</a>}
           <Notifications initial={r.notifications} />
+          <a className="link on-dark" href="/conta">Minha conta</a>
           <form action={sair}><button className="link">Sair</button></form>
         </SiteHeader>
         <main>
