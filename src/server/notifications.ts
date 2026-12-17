@@ -24,10 +24,8 @@ export async function notify(db: Db, n: NewNotification) {
 /** Avisos já "vencidos" (sendAt <= agora), mais novos primeiro, + contador de não lidos. */
 export async function listForUser(db: Db, userId: string, now: Date, limit = 30) {
   const due = and(eq(notifications.userId, userId), lte(notifications.sendAt, now));
-  const [items, [unread]] = await Promise.all([
-    db.select().from(notifications).where(due).orderBy(desc(notifications.sendAt)).limit(limit),
-    db.select({ n: sql<number>`count(*)::int` }).from(notifications).where(and(due, isNull(notifications.readAt))),
-  ]);
+  const items = await db.select().from(notifications).where(due).orderBy(desc(notifications.sendAt)).limit(limit);
+  const [unread] = await db.select({ n: sql<number>`count(*)::int` }).from(notifications).where(and(due, isNull(notifications.readAt)));
   return { items, unreadCount: unread?.n ?? 0 };
 }
 

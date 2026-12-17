@@ -5,12 +5,12 @@ import type { Db } from "./types";
 
 /** Carrega do banco tudo que o motor precisa para montar a vitrine de um usuário. */
 export async function loadShowcaseInput(db: Db, userId: string, now: Date): Promise<ShowcaseInput & { catalog: { id: string; slug: string; name: string }[] }> {
-  const [prods, prices, ents, reqs] = await Promise.all([
-    db.select().from(products).where(eq(products.active, true)).orderBy(asc(products.sortOrder)),
-    db.select().from(productPrices),
-    db.select().from(entitlements).where(eq(entitlements.userId, userId)),
-    db.select().from(accessRequests).where(eq(accessRequests.userId, userId)).orderBy(asc(accessRequests.createdAt)),
-  ]);
+  // Em sequência, de propósito: o pooler do Supabase (modo transaction) trava com várias
+  // consultas simultâneas na mesma conexão (pipelining).
+  const prods = await db.select().from(products).where(eq(products.active, true)).orderBy(asc(products.sortOrder));
+  const prices = await db.select().from(productPrices);
+  const ents = await db.select().from(entitlements).where(eq(entitlements.userId, userId));
+  const reqs = await db.select().from(accessRequests).where(eq(accessRequests.userId, userId)).orderBy(asc(accessRequests.createdAt));
   return {
     userId, now,
     catalog: prods.map((p) => ({ id: p.id, slug: p.slug, name: p.name })),
