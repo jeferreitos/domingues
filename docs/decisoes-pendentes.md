@@ -20,7 +20,7 @@ assume um padrão — **assunções em negrito** devem ser conferidas contra o q
 | P12 | Nota fiscal / recibo? Reembolso e política de arrependimento (7 dias, CDC) | **não tratado** | módulo fiscal/refund |
 | P13 | Publicar nas lojas (App Store/Play) ou PWA basta? | **PWA** | wrapper Capacitor + In-App Purchase |
 | P14 | Clientes atuais: importar base? Como migrar quem já paga? | **não tratado** | script de import (`source=IMPORT`) |
-| P15 | Notificações: quais eventos, horários permitidos, WhatsApp também? | **push + lembrete 24h/1h** | `reminderTimes`, canal extra |
+| P15 | Notificações: quais eventos, horários permitidos, WhatsApp também? | **avisos dentro do app (sino + popup) + lembrete 24h/1h; decidido: sem WhatsApp/e-mail para avisos** | `reminderTimes`, canal extra |
 | P16 | Equipe: só o Domingues ou também assistentes (permissões)? | **CLIENT/ADMIN** | papéis |
 | P17 | Cupons/promoções, indicação, período de teste? | **tabela `coupons` só como placeholder** | módulo de promoções |
 | P19 | Qual número de WhatsApp será o remetente (o do Domingues? um número só do app?) e quem cria a conta Meta Business | **API oficial (Meta) ou Twilio** | `.env`, templates |

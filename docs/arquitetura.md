@@ -25,7 +25,12 @@ Adicionar um produto novo = inserir uma linha + preços, sem mexer em regra.
 | Agenda | Google Calendar API | OAuth único do Domingues |
 | Push | Web Push (VAPID) | PWA instalado; iOS ≥ 16.4 |
 
-### Login com link por WhatsApp
+### Avisos (decisão do cliente: tudo dentro do app)
+Sino com contador + popup para o aviso mais novo, alimentados por `notifications` (`src/server/notifications.ts`).
+Foco: agenda (aula, call, lançamento). Sem WhatsApp e sem e-mail para avisos. Web Push (aviso com o app fechado) fica
+como **opcional futuro**: sem ele, a pessoa só vê os avisos ao abrir o app.
+
+### (Substituído) Login com link por WhatsApp — ver decisão de login abaixo
 1. Pessoa informa o celular → servidor acha/cria o usuário (celular é único).
 2. Servidor pede ao Supabase Auth um link de login (`auth.admin.generateLink`, tipo magic link, sem enviar e-mail) e o **envia por WhatsApp**.
 3. Pessoa toca no link → sessão aberta (cookie) → vitrine.

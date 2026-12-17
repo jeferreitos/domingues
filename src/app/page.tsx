@@ -1,6 +1,7 @@
 import { buildShowcase, formatBRL, type ShowcaseState } from "@/domain";
 import { PRODUCT_SEEDS } from "@/catalog/products.seed";
-import { DEMO_NOW, PROFILES, demoPrices, demoProducts } from "@/demo/data";
+import { Notifications } from "@/components/Notifications";
+import { DEMO_NOTIFICATIONS, DEMO_NOW, PROFILES, demoPrices, demoProducts } from "@/demo/data";
 
 const FRIENDLY: Record<string, string> = {
   terapia: "Sessões individuais online de 1h.",
@@ -80,8 +81,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
 
   return (
     <main>
-      <h1>Clube Domingues</h1>
-      <p className="sub">Tudo em um só lugar. O que você ainda não tem aparece com cadeado.</p>
+      <div className="top">
+        <div>
+          <h1>Clube Domingues</h1>
+          <p className="sub">Tudo em um só lugar. O que você ainda não tem aparece com cadeado.</p>
+        </div>
+        <Notifications initial={DEMO_NOTIFICATIONS} />
+      </div>
 
       <div className="demo">
         <strong>Modo demonstração</strong> — preços fictícios, data fixa (10/03/2026). Veja a vitrine como:

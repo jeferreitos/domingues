@@ -34,6 +34,12 @@ const ent = (productId: string, expiresInDays: number | null): EntitlementRecord
   expiresAt: expiresInDays == null ? null : new Date(DEMO_NOW.getTime() + expiresInDays * DAY),
 });
 
+export const DEMO_NOTIFICATIONS = [
+  { id: "n1", title: "Aula de estudo bíblico hoje", body: "Hoje às 20h, online.", when: "há 2 horas", read: false },
+  { id: "n2", title: "Novo lançamento", body: "Em breve: nova turma do D7 em grupo.", when: "ontem", read: false },
+  { id: "n3", title: "Call de apresentação marcada", body: "Quinta, 15h.", when: "há 3 dias", read: true },
+];
+
 export interface Profile {
   label: string;
   description: string;

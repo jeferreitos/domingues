@@ -108,3 +108,41 @@ describe("produto fechado: pedido → aprovação → compra", () => {
     await expect(requestAccess(db, { userId: client, productId: ids["terapia"]! })).rejects.toMatchObject({ code: "INVALID" });
   });
 });
+
+import { listForUser, markAllRead, markRead, notify, scheduleEventReminders } from "./notifications";
+
+describe("avisos dentro do app", () => {
+  it("só aparece o que já venceu; ler zera o contador; não lê aviso de outra pessoa", async () => {
+    await notify(db, { userId: client, kind: "SCHEDULE", title: "Aula hoje", body: "20h", sendAt: new Date("2026-03-10T10:00:00Z") });
+    await notify(db, { userId: client, kind: "SCHEDULE", title: "Futuro", body: "x", sendAt: new Date("2026-03-20T10:00:00Z") });
+    await notify(db, { userId: client2, kind: "SCHEDULE", title: "De outra", body: "x", sendAt: new Date("2026-03-10T10:00:00Z") });
+    let r = await listForUser(db, client, now);
+    expect(r.items.map((i) => i.title)).toEqual(["Aula hoje"]);
+    expect(r.unreadCount).toBe(1);
+    const other = (await listForUser(db, client2, now)).items[0]!;
+    await markRead(db, client, other.id, now); // tentativa de ler aviso alheio
+    expect((await listForUser(db, client2, now)).unreadCount).toBe(1);
+    await markAllRead(db, client, now);
+    r = await listForUser(db, client, now);
+    expect(r.unreadCount).toBe(0);
+  });
+  it("dedupeKey impede aviso duplicado", async () => {
+    const n = { userId: client, kind: "SCHEDULE" as const, title: "t", body: "b", dedupeKey: "k1" };
+    await notify(db, n); await notify(db, n);
+    expect((await listForUser(db, client, new Date("2030-01-01"))).items).toHaveLength(1);
+  });
+  it("lembretes de evento: 24h e 1h, só no futuro, sem duplicar", async () => {
+    const [ev] = await db.insert(schema.calendarEvents).values({
+      type: "GROUP_MEETING", title: "D7 em grupo", productId: ids["d7-grupo"]!,
+      startsAt: new Date("2026-03-11T23:00:00Z"), endsAt: new Date("2026-03-12T00:00:00Z"),
+    }).returning();
+    await db.insert(schema.eventParticipants).values([{ eventId: ev!.id, userId: client }, { eventId: ev!.id, userId: client2 }]);
+    expect(await scheduleEventReminders(db, ev!.id, [24, 1], now)).toBe(4);
+    await scheduleEventReminders(db, ev!.id, [24, 1], now); // reexecução
+    const all = await db.select().from(schema.notifications);
+    expect(all).toHaveLength(4);
+    // no instante do lembrete de 24h só ele está disponível
+    const at24 = new Date("2026-03-10T23:00:00Z");
+    expect((await listForUser(db, client, at24)).items).toHaveLength(1);
+  });
+});
