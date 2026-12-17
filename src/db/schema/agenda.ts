@@ -25,6 +25,9 @@ export const calendarEvents = pgTable(
     /** Vagas (grupos). null = 1:1 (1 participante). */
     capacity: integer("capacity"),
     meetingUrl: text("meeting_url"),
+    /** Professor convidado / anfitrião, quando não é o Domingues (estudo bíblico). */
+    hostName: text("host_name"),
+    cohortId: uuid("cohort_id"),
     /** Se é uma call de liberação de produto fechado. */
     isAccessCall: boolean("is_access_call").notNull().default(false),
     googleEventId: text("google_event_id"),

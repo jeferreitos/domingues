@@ -51,6 +51,26 @@ export function activeEntitlementFor(
     .sort((a, b) => (b.expiresAt?.getTime() ?? Infinity) - (a.expiresAt?.getTime() ?? Infinity))[0];
 }
 
+/**
+ * Acesso a um produto, direto ou por inclusão (ex.: Jornada D7 libera todos os produtos
+ * enquanto durar). Direto tem prioridade; `via` diz de onde veio, para a UI explicar.
+ */
+export function effectiveAccess(
+  entitlements: EntitlementRecord[],
+  products: ProductRule[],
+  userId: string,
+  productId: string,
+  now: Date,
+): { entitlement: EntitlementRecord; via: "DIRECT" | "INCLUDED" } | undefined {
+  const direct = activeEntitlementFor(entitlements, userId, productId, now);
+  if (direct) return { entitlement: direct, via: "DIRECT" };
+  const bundleIds = new Set(products.filter((p) => p.includesAllProducts).map((p) => p.id));
+  const bundle = entitlements
+    .filter((e) => e.userId === userId && bundleIds.has(e.productId) && isEntitlementActive(e, now))
+    .sort((a, b) => (b.expiresAt?.getTime() ?? Infinity) - (a.expiresAt?.getTime() ?? Infinity))[0];
+  return bundle ? { entitlement: bundle, via: "INCLUDED" } : undefined;
+}
+
 /** Já teve (e perdeu) o produto? Útil para mostrar "Renovar" em vez de "Desbloquear". */
 export function hadEntitlement(
   entitlements: EntitlementRecord[],

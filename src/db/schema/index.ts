@@ -5,3 +5,4 @@ export * from "./access";
 export * from "./billing";
 export * from "./agenda";
 export * from "./notifications";
+export * from "./content";

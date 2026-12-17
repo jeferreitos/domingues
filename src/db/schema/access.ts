@@ -1,9 +1,23 @@
-import { pgTable, uuid, text, integer, timestamp, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, integer, boolean, timestamp, index } from "drizzle-orm/pg-core";
 import { users } from "./users";
 import { products } from "./catalog";
 import {
   entitlementStatus, entitlementSource, accessRequestStatus,
 } from "./enums";
+
+/**
+ * Turma de um produto em grupo (ex.: 1ª turma do D7 em grupo, terças e quintas 20h).
+ * O acesso dos alunos expira no `endsAt` da turma (FIXED_DATE). Novas turmas = novas linhas.
+ */
+export const cohorts = pgTable("cohorts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  productId: uuid("product_id").notNull().references(() => products.id),
+  name: text("name").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  capacity: integer("capacity"),
+  enrollmentOpen: boolean("enrollment_open").notNull().default(true),
+});
 
 /**
  * Fonte de verdade de "quem tem o quê". Uma linha por concessão de acesso.
@@ -24,6 +38,7 @@ export const entitlements = pgTable(
     /** Créditos de sessão (terapia em pacote). null = ilimitado/não se aplica. */
     sessionsTotal: integer("sessions_total"),
     sessionsUsed: integer("sessions_used").notNull().default(0),
+    cohortId: uuid("cohort_id").references(() => cohorts.id),
     orderId: uuid("order_id"), // quando source = PURCHASE
     grantedBy: uuid("granted_by").references(() => users.id), // quando MANUAL
     note: text("note"),

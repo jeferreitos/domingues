@@ -21,6 +21,11 @@ export const products = pgTable(
     kind: productKind("kind").notNull(),
     acquisition: acquisitionMode("acquisition").notNull().default("OPEN"),
 
+    /** Ter este produto ativo dá acesso a TODOS os outros (ex.: Jornada D7 individual). */
+    includesAllProducts: boolean("includes_all_products").notNull().default(false),
+    /** Link do grupo de WhatsApp de acompanhamento (D7, Despertar Digital). */
+    communityUrl: text("community_url"),
+
     /** Ter este produto ativo conta como "ser membro" (preço de membro nos demais). */
     grantsMembership: boolean("grants_membership").notNull().default(true),
 

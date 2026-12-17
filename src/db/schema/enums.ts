@@ -81,6 +81,20 @@ export const participantStatus = pgEnum("participant_status", [
   "NO_SHOW",
 ]);
 
+export const contentKind = pgEnum("content_kind", [
+  "FILE", // arquivo para baixar (e-book)
+  "DEVOTIONAL", // mensagem devocional
+  "BOOK_TIP", // indicação de livro
+  "LESSON_LINK", // gravação/material de aula
+  "ANNOUNCEMENT",
+]);
+
+export const noteKind = pgEnum("note_kind", ["NOTE", "EXERCISE"]);
+export const noteVisibility = pgEnum("note_visibility", [
+  "CLIENT_VISIBLE", // aparece para a pessoa no app
+  "STAFF_ONLY", // anotação clínica privada
+]);
+
 export const notificationKind = pgEnum("notification_kind", [
   "EVENT_REMINDER",
   "ACCESS_GRANTED",
@@ -89,5 +103,6 @@ export const notificationKind = pgEnum("notification_kind", [
   "PAYMENT_CONFIRMED",
   "PAYMENT_PENDING",
   "BROADCAST", // comunicado da equipe
-  "UPSELL", // cross-produto (ex.: "membros pagam menos em X")
+  "SCHEDULE", // aviso de agenda: aula, call, lançamento (foco principal, não-venda)
+  "UPSELL", // opcional/desligado por padrão: cliente prefere não vender via push
 ]);

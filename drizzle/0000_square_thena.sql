@@ -1,12 +1,15 @@
 CREATE TYPE "public"."access_request_status" AS ENUM('REQUESTED', 'CALL_SCHEDULED', 'APPROVED', 'REJECTED', 'CANCELLED');--> statement-breakpoint
 CREATE TYPE "public"."acquisition_mode" AS ENUM('OPEN', 'GATED');--> statement-breakpoint
 CREATE TYPE "public"."billing_type" AS ENUM('ONE_TIME', 'RECURRING');--> statement-breakpoint
+CREATE TYPE "public"."content_kind" AS ENUM('FILE', 'DEVOTIONAL', 'BOOK_TIP', 'LESSON_LINK', 'ANNOUNCEMENT');--> statement-breakpoint
 CREATE TYPE "public"."entitlement_source" AS ENUM('PURCHASE', 'MANUAL', 'IMPORT');--> statement-breakpoint
 CREATE TYPE "public"."entitlement_status" AS ENUM('ACTIVE', 'EXPIRED', 'REVOKED');--> statement-breakpoint
 CREATE TYPE "public"."event_status" AS ENUM('SCHEDULED', 'CANCELLED', 'COMPLETED');--> statement-breakpoint
 CREATE TYPE "public"."event_type" AS ENUM('SESSION', 'GROUP_MEETING', 'BLOCK');--> statement-breakpoint
 CREATE TYPE "public"."expiry_policy" AS ENUM('NEVER', 'FIXED_DAYS', 'FIXED_DATE', 'PER_PERIOD');--> statement-breakpoint
-CREATE TYPE "public"."notification_kind" AS ENUM('EVENT_REMINDER', 'ACCESS_GRANTED', 'ACCESS_EXPIRING', 'ACCESS_EXPIRED', 'PAYMENT_CONFIRMED', 'PAYMENT_PENDING', 'BROADCAST', 'UPSELL');--> statement-breakpoint
+CREATE TYPE "public"."note_kind" AS ENUM('NOTE', 'EXERCISE');--> statement-breakpoint
+CREATE TYPE "public"."note_visibility" AS ENUM('CLIENT_VISIBLE', 'STAFF_ONLY');--> statement-breakpoint
+CREATE TYPE "public"."notification_kind" AS ENUM('EVENT_REMINDER', 'ACCESS_GRANTED', 'ACCESS_EXPIRING', 'ACCESS_EXPIRED', 'PAYMENT_CONFIRMED', 'PAYMENT_PENDING', 'BROADCAST', 'SCHEDULE', 'UPSELL');--> statement-breakpoint
 CREATE TYPE "public"."order_status" AS ENUM('PENDING', 'PAID', 'CANCELLED', 'EXPIRED', 'REFUNDED');--> statement-breakpoint
 CREATE TYPE "public"."participant_status" AS ENUM('BOOKED', 'CANCELLED', 'ATTENDED', 'NO_SHOW');--> statement-breakpoint
 CREATE TYPE "public"."payment_method" AS ENUM('PIX', 'CARD');--> statement-breakpoint
@@ -68,6 +71,8 @@ CREATE TABLE "products" (
 	"cover_url" text,
 	"kind" "product_kind" NOT NULL,
 	"acquisition" "acquisition_mode" DEFAULT 'OPEN' NOT NULL,
+	"includes_all_products" boolean DEFAULT false NOT NULL,
+	"community_url" text,
 	"grants_membership" boolean DEFAULT true NOT NULL,
 	"expiry_policy" "expiry_policy" DEFAULT 'NEVER' NOT NULL,
 	"expiry_days" integer,
@@ -96,6 +101,16 @@ CREATE TABLE "access_requests" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "cohorts" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"product_id" uuid NOT NULL,
+	"name" text NOT NULL,
+	"starts_at" timestamp with time zone NOT NULL,
+	"ends_at" timestamp with time zone NOT NULL,
+	"capacity" integer,
+	"enrollment_open" boolean DEFAULT true NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "entitlements" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -106,6 +121,7 @@ CREATE TABLE "entitlements" (
 	"expires_at" timestamp with time zone,
 	"sessions_total" integer,
 	"sessions_used" integer DEFAULT 0 NOT NULL,
+	"cohort_id" uuid,
 	"order_id" uuid,
 	"granted_by" uuid,
 	"note" text,
@@ -176,6 +192,8 @@ CREATE TABLE "calendar_events" (
 	"ends_at" timestamp with time zone NOT NULL,
 	"capacity" integer,
 	"meeting_url" text,
+	"host_name" text,
+	"cohort_id" uuid,
 	"is_access_call" boolean DEFAULT false NOT NULL,
 	"google_event_id" text,
 	"google_etag" text,
@@ -250,14 +268,42 @@ CREATE TABLE "push_subscriptions" (
 	"revoked_at" timestamp with time zone
 );
 --> statement-breakpoint
+CREATE TABLE "content_items" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"product_id" uuid NOT NULL,
+	"kind" "content_kind" NOT NULL,
+	"title" text NOT NULL,
+	"body" text,
+	"url" text,
+	"storage_key" text,
+	"publish_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "session_notes" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"client_id" uuid NOT NULL,
+	"product_id" uuid NOT NULL,
+	"event_id" uuid,
+	"author_id" uuid NOT NULL,
+	"kind" "note_kind" DEFAULT 'NOTE' NOT NULL,
+	"visibility" "note_visibility" DEFAULT 'CLIENT_VISIBLE' NOT NULL,
+	"body" text NOT NULL,
+	"due_at" timestamp with time zone,
+	"client_response" text,
+	"completed_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 ALTER TABLE "login_tokens" ADD CONSTRAINT "login_tokens_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "coupons" ADD CONSTRAINT "coupons_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "product_prices" ADD CONSTRAINT "product_prices_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "access_requests" ADD CONSTRAINT "access_requests_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "access_requests" ADD CONSTRAINT "access_requests_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "access_requests" ADD CONSTRAINT "access_requests_decided_by_users_id_fk" FOREIGN KEY ("decided_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cohorts" ADD CONSTRAINT "cohorts_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "entitlements" ADD CONSTRAINT "entitlements_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "entitlements" ADD CONSTRAINT "entitlements_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "entitlements" ADD CONSTRAINT "entitlements_cohort_id_cohorts_id_fk" FOREIGN KEY ("cohort_id") REFERENCES "public"."cohorts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "entitlements" ADD CONSTRAINT "entitlements_granted_by_users_id_fk" FOREIGN KEY ("granted_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "orders" ADD CONSTRAINT "orders_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "orders" ADD CONSTRAINT "orders_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -272,6 +318,10 @@ ALTER TABLE "broadcasts" ADD CONSTRAINT "broadcasts_created_by_users_id_fk" FORE
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "push_subscriptions" ADD CONSTRAINT "push_subscriptions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "content_items" ADD CONSTRAINT "content_items_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "session_notes" ADD CONSTRAINT "session_notes_client_id_users_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "session_notes" ADD CONSTRAINT "session_notes_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "session_notes" ADD CONSTRAINT "session_notes_author_id_users_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "users_email_uq" ON "users" USING btree ("email");--> statement-breakpoint
 CREATE INDEX "product_prices_product_idx" ON "product_prices" USING btree ("product_id","audience");--> statement-breakpoint
 CREATE UNIQUE INDEX "products_slug_uq" ON "products" USING btree ("slug");--> statement-breakpoint
@@ -286,4 +336,6 @@ CREATE INDEX "calendar_events_gcal_idx" ON "calendar_events" USING btree ("googl
 CREATE INDEX "event_participants_idx" ON "event_participants" USING btree ("event_id","user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "notifications_dedupe_uq" ON "notifications" USING btree ("user_id","dedupe_key");--> statement-breakpoint
 CREATE INDEX "notifications_due_idx" ON "notifications" USING btree ("sent_at","send_at");--> statement-breakpoint
-CREATE UNIQUE INDEX "push_endpoint_uq" ON "push_subscriptions" USING btree ("endpoint");
+CREATE UNIQUE INDEX "push_endpoint_uq" ON "push_subscriptions" USING btree ("endpoint");--> statement-breakpoint
+CREATE INDEX "content_items_product_idx" ON "content_items" USING btree ("product_id","publish_at");--> statement-breakpoint
+CREATE INDEX "session_notes_client_idx" ON "session_notes" USING btree ("client_id","product_id");

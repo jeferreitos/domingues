@@ -50,3 +50,13 @@ export function reminderTimes(eventStart: Date, hoursBefore: number[], now: Date
     .map((h) => new Date(eventStart.getTime() - h * 60 * MIN))
     .filter((t) => t > now);
 }
+
+export type AttendanceStatus = "BOOKED" | "CANCELLED" | "ATTENDED" | "NO_SHOW";
+
+/**
+ * Política do cliente: a sessão é paga antecipadamente e, se a pessoa falta, a equipe
+ * REAGENDA — então falta (NO_SHOW) e cancelamento NÃO consomem crédito; só comparecimento.
+ */
+export function consumesCredit(status: AttendanceStatus): boolean {
+  return status === "ATTENDED";
+}

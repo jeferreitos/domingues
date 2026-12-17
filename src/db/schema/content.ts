@@ -1,0 +1,47 @@
+import { pgTable, uuid, text, timestamp, index } from "drizzle-orm/pg-core";
+import { users } from "./users";
+import { products } from "./catalog";
+import { contentKind, noteKind, noteVisibility } from "./enums";
+
+/**
+ * Conteúdo entregue por produto: arquivo do e-book, devocionais e indicações de
+ * livros do estudo bíblico, etc. Arquivos ficam em storage privado; o app entrega
+ * por URL assinada e curta, só a quem tem acesso ativo.
+ */
+export const contentItems = pgTable(
+  "content_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    productId: uuid("product_id").notNull().references(() => products.id),
+    kind: contentKind("kind").notNull(),
+    title: text("title").notNull(),
+    body: text("body"),
+    url: text("url"),
+    storageKey: text("storage_key"), // FILE
+    publishAt: timestamp("publish_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("content_items_product_idx").on(t.productId, t.publishAt)],
+);
+
+/**
+ * Anotações e exercícios de acompanhamento (terapia e mentorias). DADOS SENSÍVEIS (LGPD):
+ * `STAFF_ONLY` nunca é exposto à pessoa; `CLIENT_VISIBLE` aparece no app.
+ */
+export const sessionNotes = pgTable(
+  "session_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id").notNull().references(() => users.id),
+    productId: uuid("product_id").notNull().references(() => products.id),
+    eventId: uuid("event_id"), // sessão a que se refere, se houver
+    authorId: uuid("author_id").notNull().references(() => users.id),
+    kind: noteKind("kind").notNull().default("NOTE"),
+    visibility: noteVisibility("visibility").notNull().default("CLIENT_VISIBLE"),
+    body: text("body").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }), // exercícios
+    clientResponse: text("client_response"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("session_notes_client_idx").on(t.clientId, t.productId)],
+);

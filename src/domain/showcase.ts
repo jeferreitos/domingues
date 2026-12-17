@@ -1,4 +1,4 @@
-import { activeEntitlementFor, hadEntitlement, isMember } from "./entitlements";
+import { effectiveAccess, hadEntitlement, isMember } from "./entitlements";
 import { resolvePrice, type ResolvedPrice } from "./pricing";
 import type {
   AccessRequestRecord, EntitlementRecord, PriceRule, ProductRule,
@@ -9,7 +9,7 @@ import type {
  * toda decisão de "pode comprar? mostra cadeado? qual botão?" mora aqui.
  */
 export type ShowcaseState =
-  | { state: "OWNED"; expiresAt: Date | null; expiringSoon: boolean }
+  | { state: "OWNED"; via: "DIRECT" | "INCLUDED"; expiresAt: Date | null; expiringSoon: boolean }
   | { state: "BUYABLE"; price: ResolvedPrice; renewal: boolean }
   | { state: "NO_PRICE" } // aberto mas sem preço cadastrado
   | { state: "GATED_LOCKED"; canRequest: true } // fechado: pedir/agendar call
@@ -34,11 +34,13 @@ export function buildShowcase(input: ShowcaseInput): Map<string, ShowcaseState> 
   const out = new Map<string, ShowcaseState>();
 
   for (const p of products.filter((x) => x.active)) {
-    const owned = activeEntitlementFor(entitlements, userId, p.id, now);
-    if (owned) {
+    const access = effectiveAccess(entitlements, products, userId, p.id, now);
+    if (access) {
+      const owned = access.entitlement;
       const warn = (p.expiryWarningDays ?? 0) * DAY_MS;
       out.set(p.id, {
         state: "OWNED",
+        via: access.via,
         expiresAt: owned.expiresAt,
         expiringSoon: !!owned.expiresAt && warn > 0 && owned.expiresAt.getTime() - now.getTime() <= warn,
       });

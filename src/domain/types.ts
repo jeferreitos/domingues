@@ -9,6 +9,8 @@ export interface ProductRule {
   slug: string;
   acquisition: Acquisition;
   grantsMembership: boolean;
+  /** Acesso a este produto libera todos os demais enquanto estiver ativo. */
+  includesAllProducts?: boolean;
   expiryPolicy: ExpiryPolicy;
   expiryDays?: number | null;
   expiryDate?: Date | null;

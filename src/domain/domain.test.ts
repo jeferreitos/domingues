@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   computeExpiry, isEntitlementActive, isMember, expiringSoon, buildShowcase, canPurchase,
-  resolvePrice, freeSlots, canCancelFree, hasSeat, reminderTimes,
+  resolvePrice, freeSlots, canCancelFree, hasSeat, reminderTimes, consumesCredit,
   type ProductRule, type PriceRule, type EntitlementRecord, type AccessRequestRecord,
 } from "./index";
 
@@ -159,4 +159,35 @@ describe("agenda", () => {
   });
   it("lembretes só no futuro", () =>
     expect(reminderTimes(d("2026-03-10T20:00:00Z"), [24, 1], now)).toEqual([d("2026-03-10T19:00:00Z")]));
+});
+
+describe("Jornada D7 libera tudo enquanto durar", () => {
+  const products = [prod("d7", { acquisition: "GATED", includesAllProducts: true }), prod("terapia"), prod("ebook", { grantsMembership: false })];
+  const base = { userId: "u1", now, products, prices: [price("terapia", "VISITOR", 100)], accessRequests: [] as AccessRequestRecord[] };
+  const d7 = ent("d7", { expiresAt: d("2026-04-15T00:00:00Z") });
+  it("produtos ficam OWNED via inclusão", () => {
+    const s = buildShowcase({ ...base, entitlements: [d7] });
+    const t = s.get("terapia")!;
+    expect(t.state === "OWNED" && t.via).toBe("INCLUDED");
+    expect(canPurchase({ ...base, entitlements: [d7] }, "terapia")).toEqual({ ok: false, reason: "ALREADY_OWNED" });
+  });
+  it("expira junto: depois do fim, volta a ser comprável", () => {
+    const later = new Date("2026-04-16T00:00:00Z");
+    const s = buildShowcase({ ...base, now: later, entitlements: [d7] });
+    expect(s.get("terapia")!.state).toBe("BUYABLE");
+  });
+  it("compra direta continua valendo depois que o D7 acaba", () => {
+    const later = new Date("2026-04-16T00:00:00Z");
+    const s = buildShowcase({ ...base, now: later, entitlements: [d7, ent("terapia", { id: "t" })] });
+    const t = s.get("terapia")!;
+    expect(t.state === "OWNED" && t.via).toBe("DIRECT");
+  });
+});
+
+describe("créditos de sessão", () => {
+  it("falta e cancelamento não consomem; comparecimento consome", () => {
+    expect(consumesCredit("NO_SHOW")).toBe(false);
+    expect(consumesCredit("CANCELLED")).toBe(false);
+    expect(consumesCredit("ATTENDED")).toBe(true);
+  });
 });
