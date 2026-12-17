@@ -13,17 +13,26 @@ O motor (`src/domain`) é uma biblioteca pura, sem banco nem HTTP, que responde:
 
 Adicionar um produto novo = inserir uma linha + preços, sem mexer em regra.
 
-## Stack proposta (decisão a confirmar)
-| Peça | Escolha | Motivo |
+## Stack (decidida: Supabase + Vercel, por familiaridade do desenvolvedor)
+| Peça | Escolha | Observações |
 |---|---|---|
-| Linguagem | TypeScript ponta a ponta | domínio compartilhado entre API e UI |
-| App | **PWA em Next.js** (App Router) | um código só p/ iOS/Android/web; Web Push funciona em PWA instalado (iOS ≥ 16.4); evita taxa de 15–30% das lojas sobre venda de serviços/conteúdo |
-| Banco | PostgreSQL + Drizzle ORM | tipado, migrações em SQL versionadas, sem binário nativo |
-| Auth | Magic link/OTP por e-mail (sem senha) | público não técnico; fricção mínima |
-| Pagamentos | Gateway BR atrás de interface `PaymentGateway` (Asaas, Mercado Pago ou Pagar.me) | Pix + cartão + webhooks; troca sem refazer o resto |
-| Agenda | Google Calendar API (OAuth único do Domingues) | espelho bidirecional via `syncToken` + `watch` |
-| Push | Web Push (VAPID) | gratuito, sem terceiros |
-| Jobs | Fila simples (pg-boss/cron) | expiração, lembretes, sync de agenda, expansão de broadcasts |
+| App/API | **Next.js (PWA) na Vercel** | rotas de API = Route Handlers; webhooks de pagamento e Google caem aqui |
+| Banco | **Supabase Postgres** + Drizzle | app usa o *pooler* (6543, `prepare:false`); migrações pela conexão direta (5432). Tabelas com **RLS ligado e sem policy** (negar tudo): o navegador nunca lê o banco direto, só o servidor com a service key |
+| Login | **Supabase Auth**, link enviado por **WhatsApp** | ver abaixo |
+| Arquivos (e-book) | **Supabase Storage** (bucket privado) | download por URL assinada curta, depois de conferir o acesso |
+| Jobs (expiração, lembretes, broadcast, sync Google) | **Vercel Cron** → rotas protegidas por `CRON_SECRET` | sem servidor sempre ligado; jobs idempotentes e curtos |
+| Pagamentos | Gateway BR atrás de interface `PaymentGateway` | Pix + cartão; webhook idempotente |
+| Agenda | Google Calendar API | OAuth único do Domingues |
+| Push | Web Push (VAPID) | PWA instalado; iOS ≥ 16.4 |
+
+### Login com link por WhatsApp
+1. Pessoa informa o celular → servidor acha/cria o usuário (celular é único).
+2. Servidor pede ao Supabase Auth um link de login (`auth.admin.generateLink`, tipo magic link, sem enviar e-mail) e o **envia por WhatsApp**.
+3. Pessoa toca no link → sessão aberta (cookie) → vitrine.
+- O e-mail passa a ser opcional no cadastro (para o Supabase usamos um e-mail técnico interno quando faltar).
+- **Provedor de WhatsApp (decidir):** *API oficial da Meta (Cloud API)* ou *Twilio*. Mensagem iniciada por nós exige **template aprovado** (categoria "autenticação") e custa centavos por envio. Soluções não oficiais (Z-API, Evolution) são mais baratas e fáceis, mas **correm risco de banimento do número** — não recomendo para algo que é a porta de entrada do app.
+- **Plano B embutido:** link por e-mail continua disponível se o WhatsApp falhar.
+- Os mesmos envios servem depois para avisos de agenda (aula, call, lançamento) — exigem templates aprovados e consentimento (opt-in) da pessoa.
 
 > Se o cliente exigir app nas lojas (App Store/Play), embrulhar a PWA com Capacitor;
 > o motor e a API não mudam. **Atenção:** venda digital dentro de app nativo na iOS

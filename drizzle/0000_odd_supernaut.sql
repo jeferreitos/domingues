@@ -17,16 +17,9 @@ CREATE TYPE "public"."payment_status" AS ENUM('PENDING', 'PAID', 'FAILED', 'REFU
 CREATE TYPE "public"."price_audience" AS ENUM('MEMBER', 'VISITOR');--> statement-breakpoint
 CREATE TYPE "public"."product_kind" AS ENUM('THERAPY', 'MENTORING_1ON1', 'MENTORING_GROUP', 'STUDY_GROUP', 'EBOOK', 'CONTENT_MENTORING');--> statement-breakpoint
 CREATE TYPE "public"."user_role" AS ENUM('CLIENT', 'ADMIN');--> statement-breakpoint
-CREATE TABLE "login_tokens" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"user_id" uuid NOT NULL,
-	"token_hash" text NOT NULL,
-	"expires_at" timestamp with time zone NOT NULL,
-	"used_at" timestamp with time zone
-);
---> statement-breakpoint
 CREATE TABLE "users" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"auth_user_id" uuid,
 	"name" text NOT NULL,
 	"email" text NOT NULL,
 	"phone" text,
@@ -302,7 +295,6 @@ CREATE TABLE "session_notes" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "login_tokens" ADD CONSTRAINT "login_tokens_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "coupons" ADD CONSTRAINT "coupons_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "product_prices" ADD CONSTRAINT "product_prices_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "access_requests" ADD CONSTRAINT "access_requests_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -333,6 +325,8 @@ ALTER TABLE "session_notes" ADD CONSTRAINT "session_notes_client_id_users_id_fk"
 ALTER TABLE "session_notes" ADD CONSTRAINT "session_notes_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session_notes" ADD CONSTRAINT "session_notes_author_id_users_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "users_email_uq" ON "users" USING btree ("email");--> statement-breakpoint
+CREATE UNIQUE INDEX "users_phone_uq" ON "users" USING btree ("phone");--> statement-breakpoint
+CREATE UNIQUE INDEX "users_auth_uq" ON "users" USING btree ("auth_user_id");--> statement-breakpoint
 CREATE INDEX "product_prices_product_idx" ON "product_prices" USING btree ("product_id","audience");--> statement-breakpoint
 CREATE UNIQUE INDEX "products_slug_uq" ON "products" USING btree ("slug");--> statement-breakpoint
 CREATE INDEX "access_requests_user_idx" ON "access_requests" USING btree ("user_id","product_id");--> statement-breakpoint

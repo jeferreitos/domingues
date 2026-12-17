@@ -5,6 +5,8 @@ export const users = pgTable(
   "users",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** id do usuário no Supabase Auth (auth.users). */
+    authUserId: uuid("auth_user_id"),
     name: text("name").notNull(),
     email: text("email").notNull(),
     phone: text("phone"), // E.164, usado também para WhatsApp futuramente
@@ -15,15 +17,9 @@ export const users = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
-  (t) => [uniqueIndex("users_email_uq").on(t.email)],
+  (t) => [
+    uniqueIndex("users_email_uq").on(t.email),
+    uniqueIndex("users_phone_uq").on(t.phone),
+    uniqueIndex("users_auth_uq").on(t.authUserId),
+  ],
 );
-
-/** Login sem senha (magic link / OTP). Sessões ficam a cargo da lib de auth escolhida. */
-export const loginTokens = pgTable("login_tokens", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").notNull().references(() => users.id),
-  tokenHash: text("token_hash").notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  usedAt: timestamp("used_at", { withTimezone: true }),
-});
-

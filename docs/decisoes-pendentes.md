@@ -23,6 +23,7 @@ assume um padrão — **assunções em negrito** devem ser conferidas contra o q
 | P15 | Notificações: quais eventos, horários permitidos, WhatsApp também? | **push + lembrete 24h/1h** | `reminderTimes`, canal extra |
 | P16 | Equipe: só o Domingues ou também assistentes (permissões)? | **CLIENT/ADMIN** | papéis |
 | P17 | Cupons/promoções, indicação, período de teste? | **tabela `coupons` só como placeholder** | módulo de promoções |
+| P19 | Qual número de WhatsApp será o remetente (o do Domingues? um número só do app?) e quem cria a conta Meta Business | **API oficial (Meta) ou Twilio** | `.env`, templates |
 | P18 | Termos de uso, política de privacidade, consentimento p/ dados sensíveis (LGPD) | **não tratado** | telas de consentimento |
 
 ## Checklist de recebimento
