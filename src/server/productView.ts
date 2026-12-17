@@ -11,11 +11,11 @@ import type { Db } from "./types";
  * Tudo que a tela de um produto precisa, já filtrado pelo que a pessoa pode ver.
  * Retorna null se a pessoa não tem acesso (a página volta para a vitrine).
  */
-export async function getProductView(db: Db, userId: string, slug: string, now: Date) {
+export async function getProductView(db: Db, userId: string, slug: string, now: Date, opts: { unlockAll?: boolean } = {}) {
   const [product] = await db.select().from(products).where(eq(products.slug, slug));
   if (!product || !product.active) return null;
 
-  const snap = await loadShowcaseInput(db, userId, now);
+  const snap = await loadShowcaseInput(db, userId, now, opts);
   const access = effectiveAccess(snap.entitlements, snap.products, userId, product.id, now);
   if (!access) return null;
 

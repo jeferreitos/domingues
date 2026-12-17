@@ -1,4 +1,6 @@
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { users } from "@/db/schema";
 import { Flash } from "@/components/Flash";
 import { SiteHeader } from "@/components/SiteHeader";
 import { fmtDate, fmtDateTime } from "@/lib/format";
@@ -11,14 +13,22 @@ export const dynamic = "force-dynamic";
 const KIND_LABEL = { DEVOTIONAL: "Devocional", BOOK_TIP: "Indicação de leitura", LESSON_LINK: "Aula", ANNOUNCEMENT: "Aviso", FILE: "Arquivo" } as const;
 
 export default async function Produto({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; erro?: string }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; erro?: string; ver?: string }>;
 }) {
   const { slug } = await params;
-  const { ok, erro } = await searchParams;
+  const { ok, erro, ver } = await searchParams;
   const { db, user } = await requireUser();
-  const v = await getProductView(db, user.id, slug, new Date());
+  const isAdmin = user.role === "ADMIN";
+  let subject = user.id;
+  let viewing: { id: string; name: string } | null = null;
+  if (ver && isAdmin && ver !== user.id) {
+    const [t] = await db.select().from(users).where(eq(users.id, ver));
+    if (t) { subject = t.id; viewing = { id: t.id, name: t.name }; }
+  }
+  const q = viewing ? `?ver=${viewing.id}` : "";
+  const v = await getProductView(db, subject, slug, new Date(), { unlockAll: isAdmin && !viewing });
   if (!v) {
-    redirect("/");
+    redirect(`/${q}`);
   }
   const { product: p } = v;
   const hasLive = p.kind !== "EBOOK";
@@ -30,13 +40,14 @@ export default async function Produto({ params, searchParams }: {
 
   return (
     <>
-      <SiteHeader><a className="link on-dark" href="/">← Voltar</a></SiteHeader>
+      <SiteHeader><a className="link on-dark" href={`/${q}`}>← Voltar</a>{isAdmin && <a className="link on-dark" href="/admin">Administração</a>}</SiteHeader>
       <main>
         <section className="product-hero">
           <span className="badge">{v.via === "INCLUDED" ? "Incluído na sua mentoria" : "Seu acesso"}</span>
           <h1>{p.name}</h1>
           <p className="sub">Acesso {v.expiresAt ? `até ${fmtDate(v.expiresAt)}` : "sem data de vencimento"}.</p>
         </section>
+        {viewing && <p className="empty-box"><b>Modo conferência:</b> tela de {viewing.name} (só leitura).</p>}
         <Flash ok={ok} erro={erro} />
 
         {hasLive && (
@@ -78,6 +89,8 @@ export default async function Produto({ params, searchParams }: {
                     {n.dueAt && <span className="muted">Para {fmtDate(n.dueAt)}</span>}
                     {n.completedAt ? (
                       <p className="done">✓ Respondido em {fmtDate(n.completedAt)}<br /><span className="muted">{n.clientResponse}</span></p>
+                    ) : viewing ? (
+                      <p className="muted">Ainda não respondido.</p>
                     ) : (
                       <form action={responderExercicio} className="form">
                         <input type="hidden" name="noteId" value={n.id} />

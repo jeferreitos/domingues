@@ -4,13 +4,20 @@ import type { ShowcaseInput } from "@/domain";
 import type { Db } from "./types";
 
 /** Carrega do banco tudo que o motor precisa para montar a vitrine de um usuário. */
-export async function loadShowcaseInput(db: Db, userId: string, now: Date): Promise<ShowcaseInput & { catalog: { id: string; slug: string; name: string }[] }> {
+export async function loadShowcaseInput(db: Db, userId: string, now: Date, opts: { unlockAll?: boolean } = {}): Promise<ShowcaseInput & { catalog: { id: string; slug: string; name: string }[] }> {
   // Em sequência, de propósito: o pooler do Supabase (modo transaction) trava com várias
   // consultas simultâneas na mesma conexão (pipelining).
   const prods = await db.select().from(products).where(eq(products.active, true)).orderBy(asc(products.sortOrder));
   const prices = await db.select().from(productPrices);
   const ents = await db.select().from(entitlements).where(eq(entitlements.userId, userId));
   const reqs = await db.select().from(accessRequests).where(eq(accessRequests.userId, userId)).orderBy(asc(accessRequests.createdAt));
+  // Administradores veem tudo liberado (para conferir as telas); isso não grava acesso nenhum.
+  const synthetic = opts.unlockAll
+    ? prods.filter((p) => !ents.some((e) => e.productId === p.id)).map((p) => ({
+        id: `admin-${p.id}`, userId, productId: p.id, status: "ACTIVE" as const,
+        startsAt: new Date(now.getTime() - 86_400_000), expiresAt: null, sessionsTotal: null, sessionsUsed: 0,
+      }))
+    : [];
   return {
     userId, now,
     catalog: prods.map((p) => ({ id: p.id, slug: p.slug, name: p.name })),
@@ -23,7 +30,7 @@ export async function loadShowcaseInput(db: Db, userId: string, now: Date): Prom
       productId: p.productId, audience: p.audience, amountCents: p.amountCents,
       maxInstallments: p.maxInstallments, validFrom: p.validFrom, validUntil: p.validUntil,
     })),
-    entitlements: ents.map((e) => ({
+    entitlements: [...ents, ...synthetic].map((e) => ({
       id: e.id, userId: e.userId, productId: e.productId, status: e.status,
       startsAt: e.startsAt, expiresAt: e.expiresAt, sessionsTotal: e.sessionsTotal, sessionsUsed: e.sessionsUsed,
     })),

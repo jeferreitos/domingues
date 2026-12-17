@@ -22,7 +22,7 @@ function dateBR(d: Date | null) {
   return d ? d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null;
 }
 
-function Action({ st, productId, slug, name, real }: { st: ShowcaseState; productId: string; slug: string; name: string; real: boolean }) {
+function Action({ st, productId, slug, name, real, q = "" }: { st: ShowcaseState; productId: string; slug: string; name: string; real: boolean; q?: string }) {
   switch (st.state) {
     case "OWNED":
       return (
@@ -31,7 +31,7 @@ function Action({ st, productId, slug, name, real }: { st: ShowcaseState; produc
             {st.via === "INCLUDED" ? "Incluído na sua mentoria" : "Acesso ativo"}
             {st.expiresAt ? ` · até ${dateBR(st.expiresAt)}` : ""}
           </span>
-          <a className="btn" href={`/produto/${slug}`}>Abrir</a>
+          <a className="btn" href={`/produto/${slug}${q}`}>Abrir</a>
         </>
       );
     case "BUYABLE":
@@ -87,7 +87,7 @@ function Badge({ st }: { st: ShowcaseState }) {
 
 type Entry = { id: string; slug: string; name: string };
 
-async function loadReal() {
+async function loadReal(ver?: string) {
   const [{ supabaseServer }, { getDb }, { ensureAppUser }, { loadShowcaseInput }, { listForUser }] = await Promise.all([
     import("@/lib/supabase/server"), import("@/db/client"), import("@/server/appUser"),
     import("@/server/showcase"), import("@/server/notifications"),
@@ -101,21 +101,32 @@ async function loadReal() {
     id: data.user.id, email: data.user.email, emailVerified: !!data.user.email_confirmed_at,
     name: (data.user.user_metadata?.name as string | undefined) ?? null,
   });
-  const input = await loadShowcaseInput(db, user.id, now);
-  const { items } = await listForUser(db, user.id, now);
+  // Admin pode ver a tela de outra pessoa (só leitura) com ?ver=<id>.
+  let viewing: { id: string; name: string } | null = null;
+  if (ver && user.role === "ADMIN" && ver !== user.id) {
+    const { eq } = await import("drizzle-orm");
+    const { users } = await import("@/db/schema");
+    const [t] = await db.select().from(users).where(eq(users.id, ver));
+    if (t) viewing = { id: t.id, name: t.name };
+  }
+  const subject = viewing?.id ?? user.id;
+  const input = await loadShowcaseInput(db, subject, now, { unlockAll: user.role === "ADMIN" && !viewing });
+  const { items } = await listForUser(db, subject, now);
   const rel = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
   return {
     entries: input.catalog as Entry[],
     showcase: buildShowcase(input),
     notifications: items.map((n) => ({ id: n.id, title: n.title, body: n.body, when: rel(n.sendAt), read: !!n.readAt })),
-    userName: user.name,
+    userName: viewing?.name ?? user.name,
+    viewing,
     isAdmin: user.role === "ADMIN",
   };
 }
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ perfil?: string }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ perfil?: string; ver?: string }> }) {
   if (supabaseConfigured() && process.env.DATABASE_URL) {
-    const r = await loadReal();
+    const r = await loadReal((await searchParams).ver);
+    const q = r.viewing ? `?ver=${r.viewing.id}` : "";
     return (
       <>
         <SiteHeader band>
@@ -124,8 +135,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           <form action={sair}><button className="link">Sair</button></form>
         </SiteHeader>
         <main>
+          {r.viewing && <p className="empty-box"><b>Modo conferência:</b> você está vendo a tela de {r.viewing.name} (só leitura). <a href="/admin/pessoas">Voltar ao painel</a></p>}
+          {r.isAdmin && !r.viewing && <p className="empty-box">Você é administrador: todos os produtos aparecem liberados para você conferir as telas.</p>}
           <Welcome title={`Olá, ${r.userName.split(" ")[0]}`} text="Aqui estão os produtos do clube. O que você ainda não tem aparece com cadeado." />
-          <Cards entries={r.entries} showcase={r.showcase} real />
+          <Cards entries={r.entries} showcase={r.showcase} real q={q} />
         </main>
       </>
     );
@@ -170,7 +183,7 @@ function Welcome({ title, text }: { title: string; text: string }) {
   );
 }
 
-function Cards({ entries, showcase, real }: { entries: Entry[]; showcase: Map<string, ShowcaseState>; real: boolean }) {
+function Cards({ entries, showcase, real, q = "" }: { entries: Entry[]; showcase: Map<string, ShowcaseState>; real: boolean; q?: string }) {
   return (
     <div className="grid">
       {entries.map((e) => {
@@ -180,7 +193,7 @@ function Cards({ entries, showcase, real }: { entries: Entry[]; showcase: Map<st
           <section key={e.id} className={`card${st.state === "OWNED" ? " owned" : " locked"}`}>
             <h2>{e.name} <Badge st={st} /></h2>
             <p>{FRIENDLY[e.slug]}</p>
-            <Action st={st} productId={e.id} slug={e.slug} name={e.name} real={real} />
+            <Action st={st} productId={e.id} slug={e.slug} name={e.name} real={real} q={q} />
           </section>
         );
       })}

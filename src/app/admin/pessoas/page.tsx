@@ -27,7 +27,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
         {people.map(({ user, active }) => (
           <section key={user.id} className="card">
             <h2>{user.name} {user.role === "ADMIN" && <span className="badge">admin</span>}</h2>
-            <p>{user.email}{user.phone ? ` · ${user.phone}` : ""}</p>
+            <p>{user.email}{user.phone ? ` · ${user.phone}` : ""} · <a href={`/?ver=${user.id}`}>Ver a tela desta pessoa</a></p>
             {active.length === 0 ? <span>Sem acessos ativos.</span> : (
               <ul className="plain">
                 {active.map((a) => (
