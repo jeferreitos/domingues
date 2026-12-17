@@ -9,10 +9,9 @@ import { criarTurma } from "../actions";
 export default async function Turmas({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
   const { ok, erro } = await searchParams;
   const { db } = await requireAdminUser();
-  const [turmas, grupo] = await Promise.all([
-    listCohorts(db),
-    db.select().from(products).where(eq(products.kind, "MENTORING_GROUP")).orderBy(asc(products.sortOrder)),
-  ]);
+  const turmas = await listCohorts(db);
+  const grupo = await db.select().from(products).where(eq(products.kind, "MENTORING_GROUP")).orderBy(asc(products.sortOrder));
+
   return (
     <>
       <h1>Turmas</h1>

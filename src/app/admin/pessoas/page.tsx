@@ -9,9 +9,10 @@ import { liberarAcesso, revogarAcesso } from "../actions";
 export default async function Pessoas({ searchParams }: { searchParams: Promise<{ q?: string; ok?: string; erro?: string }> }) {
   const { q, ok, erro } = await searchParams;
   const { db } = await requireAdminUser();
-  const [people, prods, turmas] = await Promise.all([
-    listPeople(db, new Date(), q), db.select().from(productsTable).orderBy(asc(productsTable.sortOrder)), listCohorts(db),
-    ]);
+  const people = await listPeople(db, new Date(), q);
+  const prods = await db.select().from(productsTable).orderBy(asc(productsTable.sortOrder));
+  const turmas = await listCohorts(db);
+
   return (
     <>
       <h1>Pessoas</h1>
