@@ -16,11 +16,13 @@ Um único app onde a pessoa entra pelo produto que comprou, vê a vitrine comple
 | Modelo de dados (Drizzle/Postgres) + migração inicial | pronto (`src/db/schema`, `drizzle/`) |
 | Motor de regras (preço, acesso, expiração, vitrine, agenda) | pronto, com testes (`src/domain`) |
 | Catálogo-semente | estrutura pronta, preços/regras aguardando cliente |
-| Pagamentos, Google Agenda, push, UI | próximas fases (ver roadmap) |
+| App Next.js (PWA) com vitrine em modo demonstração | pronto (`npm run dev`, seletor de perfis na tela) |
+| Pagamentos, Google Agenda, push, login, painel admin | próximas fases (ver roadmap) |
 
 ## Comandos
 ```bash
 npm install
+npm run dev       # app em localhost:3000 (vitrine demo)
 npm test          # testes do motor de regras
 npm run typecheck
 npm run db:generate   # gera migração a partir do schema
