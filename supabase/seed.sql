@@ -9,6 +9,6 @@ INSERT INTO products (slug, name, kind, acquisition, grants_membership, includes
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO product_prices (product_id, audience, billing, amount_cents, max_installments)
-SELECT id, 'VISITOR', 'ONE_TIME', 2990, 1 FROM products WHERE slug='ebook'
+SELECT id, 'VISITOR'::price_audience, 'ONE_TIME'::billing_type, 2990, 1 FROM products WHERE slug='ebook'
 UNION ALL
-SELECT id, 'MEMBER', 'ONE_TIME', 1490, 1 FROM products WHERE slug='ebook';
+SELECT id, 'MEMBER'::price_audience, 'ONE_TIME'::billing_type, 1490, 1 FROM products WHERE slug='ebook';
