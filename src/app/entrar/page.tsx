@@ -9,6 +9,8 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   const { aba, erro, ok } = await searchParams;
   const embutido = isInAppBrowser((await headers()).get("user-agent"));
   const criar = aba === "criar";
+  // O botão só aparece depois que o Google for ligado no Supabase (GOOGLE_LOGIN_ENABLED=true).
+  const googleLigado = process.env.GOOGLE_LOGIN_ENABLED === "true";
   return (
     <main>
       <h1>Clube Domingues</h1>
@@ -26,11 +28,13 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
 
       {!criar && <p><a href="/recuperar">Esqueci minha senha</a></p>}
 
-      <form action={entrarComGoogle}>
-        <button className="btn ghost" type="submit" disabled={embutido} title={embutido ? "Abra no navegador para usar o Google" : undefined}>
-          Continuar com Google
-        </button>
-      </form>
+      {googleLigado && (
+        <form action={entrarComGoogle}>
+          <button className="btn ghost" type="submit" disabled={embutido} title={embutido ? "Abra no navegador para usar o Google" : undefined}>
+            Continuar com Google
+          </button>
+        </form>
+      )}
 
       <p>{criar ? <>Já tem conta? <a href="/entrar">Entrar</a></> : <>Primeira vez? <a href="/entrar?aba=criar">Criar conta</a></>}</p>
     </main>
