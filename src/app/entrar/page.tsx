@@ -24,6 +24,9 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
         {criar && <label>Nome<input name="nome" required autoComplete="name" /></label>}
         <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
         <label>Senha<input name="senha" type="password" required minLength={criar ? 8 : undefined} autoComplete={criar ? "new-password" : "current-password"} /></label>
+        {criar && (
+          <label className="check"><input type="checkbox" name="aceite" required /> Li e aceito os <a href="/termos" target="_blank">termos de uso</a> e a <a href="/privacidade" target="_blank">política de privacidade</a>.</label>
+        )}
         <button className="btn" type="submit">{criar ? "Criar conta" : "Entrar"}</button>
       </form>
 
@@ -37,6 +40,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
         </form>
       )}
 
+      <p className="foot"><a href="/termos">Termos</a> · <a href="/privacidade">Privacidade</a></p>
       <p className="foot">{criar ? <>Já tem conta? <a href="/entrar">Entrar</a></> : <>Primeira vez? <a href="/entrar?aba=criar">Criar conta</a></>}</p>
     </div></div>
   );

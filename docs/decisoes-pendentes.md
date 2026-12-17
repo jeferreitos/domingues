@@ -29,3 +29,8 @@ assume um padrão — **assunções em negrito** devem ser conferidas contra o q
 ## Checklist de recebimento
 Ao colar as respostas: (1) preencher `products.seed.ts`; (2) revisar P1/P3/P5/P6 — são as que mais
 alteram o motor; (3) atualizar esta tabela marcando o que virou decisão.
+
+## LGPD / termos (minuta publicada)
+- `/termos` e `/privacidade` são **minutas em linguagem simples**, não revisadas por advogado. Revisar antes de abrir ao público (dados de terapia são sensíveis; definir controlador/CNPJ e encarregado).
+- O aceite é gravado no cadastro (`consent_at`, `legal_version` no metadata do Supabase Auth). Ao mudar os textos, altere `LEGAL_VERSION` em `src/lib/legal.ts`.
+- Contas criadas antes desta mudança (Google futuro incluso) não têm aceite registrado.

@@ -125,3 +125,7 @@ fieldset legend { padding:0 6px; font-size:.9rem; }
 fieldset small { flex-basis:100%; opacity:.7; }
 label.check { display:inline-flex; flex-direction:row; align-items:center; gap:6px; }
 label.check input { width:auto; }
+
+main.legal { max-width:720px; }
+main.legal h2 { margin-top:1.4em; font-size:1.1rem; }
+main.legal li { margin:.3em 0; }

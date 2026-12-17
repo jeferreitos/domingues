@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { LEGAL_VERSION } from "@/lib/legal";
 import { supabaseServer } from "@/lib/supabase/server";
 
 const appUrl = async () => process.env.APP_URL ?? `https://${(await headers()).get("host")}`;
@@ -26,11 +27,12 @@ export async function entrar(form: FormData) {
 
 export async function criarConta(form: FormData) {
   const senha = val(form, "senha");
+  if (val(form, "aceite") !== "on") back("/entrar", { aba: "criar", erro: "Para criar a conta, aceite os termos e a política de privacidade." });
   if (senha.length < 8) back("/entrar", { aba: "criar", erro: "A senha precisa ter pelo menos 8 caracteres." });
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signUp({
     email: val(form, "email"), password: senha,
-    options: { data: { name: val(form, "nome") }, emailRedirectTo: `${await appUrl()}/auth/callback` },
+    options: { data: { name: val(form, "nome"), consent_at: new Date().toISOString(), legal_version: LEGAL_VERSION }, emailRedirectTo: `${await appUrl()}/auth/callback` },
   });
   if (error) back("/entrar", { aba: "criar", erro: "Não foi possível criar a conta. Tente outro e-mail ou entre." });
   back("/entrar", { ok: "Enviamos um e-mail para confirmar sua conta. Confirme e depois entre." });
