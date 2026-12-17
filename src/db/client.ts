@@ -15,6 +15,7 @@ export function getDb() {
   const local = /localhost|127\.0\.0\.1/.test(url);
   globalForDb.__sql ??= postgres(url, {
     prepare: false,
+    fetch_types: false, // a consulta de tipos ao conectar estoura o tempo no pooler do Supabase
     max: 5, // várias conexões: evita enfileirar consultas simultâneas (layout + página) na mesma conexão
     ssl: local ? false : "require", // Supabase exige TLS
     connect_timeout: 8, // falha rápido em vez de travar a página
