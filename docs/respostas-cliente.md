@@ -15,7 +15,7 @@
 | 12 | Estudo bíblico: 2 aulas/semana, professores convidados, livros, devocionais, desafio 1 ano, sem viés religioso | `calendar_events.host_name`; `content_items` (DEVOTIONAL, BOOK_TIP); desafio de leitura = **fase futura** |
 | 14 | E-book: só baixar | `content_items` FILE + URL assinada; sem leitor |
 | 15–17 | Despertar Digital: mentoria individual, 8 semanas, 1h/semana, grupo WhatsApp, expira no fim | `FIXED_DAYS = 56`; `products.community_url` (também D7) |
-| 18 | Instagram @despertar_digital01 | Registrado no seed. Link do Hotmart recebido, mas não consegui abrir (rede bloqueada) |
+| 18 | Instagram @despertar_digital01 | Registrado no seed. Link do Hotmart: integração adiada por decisão do cliente |
 
 ## Ainda em aberto
 - **Preços** de todos os produtos (membro × visitante) e parcelamento
@@ -24,5 +24,5 @@
 - **D7 grupo:** duração do encontro, nº de semanas da 1ª turma, vagas
 - **D7 individual:** duração de cada encontro
 - **E-book:** o arquivo; preço
-- **Hotmart:** para que serve o link (e-book? Despertar Digital?) — hoje vendem lá? Isso muda o gateway e a migração de clientes (P11/P14)
+- **Hotmart:** e-book já vende lá; decidido **não integrar por enquanto**. Resta combinar como os compradores atuais entram no app (P14)
 - Pergunta 1 não veio nas respostas

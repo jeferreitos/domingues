@@ -287,20 +287,6 @@ CREATE TABLE "content_items" (
 	"publish_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "external_purchases" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"provider" text NOT NULL,
-	"transaction_id" text NOT NULL,
-	"buyer_email" text NOT NULL,
-	"buyer_name" text,
-	"product_id" uuid,
-	"external_product_ref" text,
-	"status" text NOT NULL,
-	"claimed_user_id" uuid,
-	"purchased_at" timestamp with time zone NOT NULL,
-	"raw" text
-);
---> statement-breakpoint
 CREATE TABLE "session_notes" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"client_id" uuid NOT NULL,
@@ -343,8 +329,6 @@ ALTER TABLE "push_subscriptions" ADD CONSTRAINT "push_subscriptions_user_id_user
 ALTER TABLE "content_downloads" ADD CONSTRAINT "content_downloads_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "content_downloads" ADD CONSTRAINT "content_downloads_content_id_content_items_id_fk" FOREIGN KEY ("content_id") REFERENCES "public"."content_items"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "content_items" ADD CONSTRAINT "content_items_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "external_purchases" ADD CONSTRAINT "external_purchases_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "external_purchases" ADD CONSTRAINT "external_purchases_claimed_user_id_users_id_fk" FOREIGN KEY ("claimed_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session_notes" ADD CONSTRAINT "session_notes_client_id_users_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session_notes" ADD CONSTRAINT "session_notes_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session_notes" ADD CONSTRAINT "session_notes_author_id_users_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -365,5 +349,4 @@ CREATE INDEX "notifications_due_idx" ON "notifications" USING btree ("sent_at","
 CREATE UNIQUE INDEX "push_endpoint_uq" ON "push_subscriptions" USING btree ("endpoint");--> statement-breakpoint
 CREATE INDEX "content_downloads_idx" ON "content_downloads" USING btree ("user_id","content_id");--> statement-breakpoint
 CREATE INDEX "content_items_product_idx" ON "content_items" USING btree ("product_id","publish_at");--> statement-breakpoint
-CREATE UNIQUE INDEX "external_purchases_uq" ON "external_purchases" USING btree ("provider","transaction_id");--> statement-breakpoint
 CREATE INDEX "session_notes_client_idx" ON "session_notes" USING btree ("client_id","product_id");

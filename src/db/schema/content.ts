@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, index, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, index } from "drizzle-orm/pg-core";
 import { users } from "./users";
 import { products } from "./catalog";
 import { contentKind, noteKind, noteVisibility } from "./enums";
@@ -57,27 +57,4 @@ export const contentDownloads = pgTable(
     ip: text("ip"),
   },
   (t) => [index("content_downloads_idx").on(t.userId, t.contentId)],
-);
-
-/**
- * Compras feitas FORA do app (hoje: Hotmart). O webhook grava aqui; quando existe um
- * usuário com o mesmo e-mail, vira `entitlement` (source IMPORT) e `claimedUserId` é preenchido.
- * Quem comprou no Hotmart e ainda não tem conta recebe o acesso ao criar a conta com o mesmo e-mail.
- */
-export const externalPurchases = pgTable(
-  "external_purchases",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    provider: text("provider").notNull(), // "hotmart"
-    transactionId: text("transaction_id").notNull(),
-    buyerEmail: text("buyer_email").notNull(),
-    buyerName: text("buyer_name"),
-    productId: uuid("product_id").references(() => products.id),
-    externalProductRef: text("external_product_ref"),
-    status: text("status").notNull(), // approved | refunded | chargeback ...
-    claimedUserId: uuid("claimed_user_id").references(() => users.id),
-    purchasedAt: timestamp("purchased_at", { withTimezone: true }).notNull(),
-    raw: text("raw"),
-  },
-  (t) => [uniqueIndex("external_purchases_uq").on(t.provider, t.transactionId)],
 );
