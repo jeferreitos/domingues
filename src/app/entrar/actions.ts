@@ -13,7 +13,14 @@ const val = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 export async function entrar(form: FormData) {
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithPassword({ email: val(form, "email"), password: val(form, "senha") });
-  if (error) back("/entrar", { erro: "E-mail ou senha incorretos." });
+  if (error) {
+    const naoConfirmado = error.code === "email_not_confirmed";
+    back("/entrar", {
+      erro: naoConfirmado
+        ? "Seu e-mail ainda não foi confirmado. Confirme pelo e-mail que enviamos ou fale com a equipe."
+        : "E-mail ou senha incorretos.",
+    });
+  }
   redirect("/");
 }
 
