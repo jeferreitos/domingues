@@ -254,3 +254,46 @@ describe("tela de dentro do produto", () => {
     await expect(completeExercise(db, { userId: client, noteId: priv!.id, response: "x", now })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
+
+import { addContent, addNote, cancelEvent, createEvents, listUpcomingEvents, removeContent } from "./adminContent";
+
+describe("painel de conteúdo", () => {
+  const base = { startDate: "2026-03-11", time: "20:00", durationMin: 60, now: new Date("2026-03-10T12:00:00Z") };
+  it("série de grupo inscreve quem tem acesso e agenda lembretes", async () => {
+    await grant(ids["d7-grupo"]!, { expiresAt: new Date("2026-12-31T00:00:00Z") });
+    const r = await createEvents(db, { ...base, actorId: admin, productId: ids["d7-grupo"]!, title: "Encontro", weeks: 2, weekdays: [2, 4] });
+    expect(r.count).toBe(4);
+    expect(r.participants).toBe(1);
+    const evs = await listUpcomingEvents(db, base.now);
+    expect(evs).toHaveLength(4);
+    expect(evs[0]!.people).toEqual(["Ana"]);
+    const rem = await db.select().from(schema.notifications);
+    expect(rem.length).toBeGreaterThanOrEqual(4);
+  });
+  it("1:1 exige a pessoa", async () => {
+    await expect(createEvents(db, { ...base, actorId: admin, productId: ids["terapia"]!, title: "Sessão" })).rejects.toThrow(AccessError);
+    const r = await createEvents(db, { ...base, actorId: admin, productId: ids["terapia"]!, title: "Sessão", userId: client });
+    expect(r.participants).toBe(1);
+  });
+  it("só admin e cancelar avisa e remove lembretes", async () => {
+    await expect(createEvents(db, { ...base, actorId: client, productId: ids["terapia"]!, title: "x", userId: client })).rejects.toThrow(AccessError);
+    const r = await createEvents(db, { ...base, actorId: admin, productId: ids["terapia"]!, title: "Sessão", userId: client });
+    await cancelEvent(db, { actorId: admin, eventId: r.ids[0]!, now: base.now });
+    const left = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, client));
+    expect(left.some((n) => n.title === "Encontro cancelado")).toBe(true);
+    expect(left.some((n) => n.dedupeKey?.startsWith("reminder:"))).toBe(false);
+    await expect(cancelEvent(db, { actorId: admin, eventId: r.ids[0]!, now: base.now })).rejects.toThrow(AccessError);
+  });
+  it("exercício visível avisa; interno não", async () => {
+    await addNote(db, { actorId: admin, clientId: client, productId: ids["terapia"]!, kind: "EXERCISE", visibility: "CLIENT_VISIBLE", body: "Respire" });
+    await addNote(db, { actorId: admin, clientId: client, productId: ids["terapia"]!, kind: "NOTE", visibility: "STAFF_ONLY", body: "interno" });
+    const n = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, client));
+    expect(n).toHaveLength(1);
+  });
+  it("materiais: valida link e remove", async () => {
+    const p = { actorId: admin, productId: ids["estudo-biblico"]!, kind: "DEVOTIONAL" as const, title: "Dia 1", publishAt: base.now, now: base.now };
+    await expect(addContent(db, { ...p, url: "javascript:x" })).rejects.toThrow(AccessError);
+    const c = await addContent(db, { ...p, url: "https://x.com/a" });
+    await removeContent(db, { actorId: admin, contentId: c.id });
+  });
+});

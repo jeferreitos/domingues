@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   computeExpiry, isEntitlementActive, isMember, expiringSoon, buildShowcase, canPurchase,
-  resolvePrice, freeSlots, canCancelFree, hasSeat, reminderTimes, consumesCredit,
+  resolvePrice, expandOccurrences, freeSlots, canCancelFree, hasSeat, reminderTimes, consumesCredit,
   type ProductRule, type PriceRule, type EntitlementRecord, type AccessRequestRecord,
 } from "./index";
 
@@ -203,5 +203,22 @@ describe("preço do e-book (definido pelo cliente)", () => {
   it("já tem produto: R$ 14,90 com 29,90 riscado", () => {
     const e = buildShowcase({ ...base, entitlements: [ent("terapia")] }).get("ebook")!;
     expect(e.state === "BUYABLE" && [e.price.amountCents, e.price.visitorAmountCents]).toEqual([1490, 2990]);
+  });
+});
+
+describe("séries de encontros", () => {
+  it("terças e quintas às 20h por 2 semanas", () => {
+    // 2026-03-10 é terça
+    const r = expandOccurrences("2026-03-10", "20:00", 2, [2, 4]);
+    expect(r.map((x) => x.toISOString())).toEqual([
+      "2026-03-10T23:00:00.000Z", "2026-03-12T23:00:00.000Z", "2026-03-17T23:00:00.000Z", "2026-03-19T23:00:00.000Z",
+    ]);
+  });
+  it("sem dias escolhidos repete o dia da semana da data inicial", () =>
+    expect(expandOccurrences("2026-03-10", "14:30", 3).map((x) => x.toISOString().slice(0, 10))).toEqual(["2026-03-10", "2026-03-17", "2026-03-24"]));
+  it("valida entradas", () => {
+    expect(() => expandOccurrences("10/03/2026", "20:00", 1)).toThrow();
+    expect(() => expandOccurrences("2026-03-10", "20:00", 0)).toThrow();
+    expect(() => expandOccurrences("2026-13-40", "20:00", 1)).toThrow();
   });
 });

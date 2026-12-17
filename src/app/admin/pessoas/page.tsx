@@ -4,7 +4,7 @@ import { listCohorts, listPeople } from "@/server/admin";
 import { requireAdminUser } from "@/server/session";
 import { products as productsTable } from "@/db/schema";
 import { asc } from "drizzle-orm";
-import { liberarAcesso, revogarAcesso } from "../actions";
+import { enviarAnotacao, liberarAcesso, revogarAcesso } from "../actions";
 
 export default async function Pessoas({ searchParams }: { searchParams: Promise<{ q?: string; ok?: string; erro?: string }> }) {
   const { q, ok, erro } = await searchParams;
@@ -42,6 +42,24 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
                 ))}
               </ul>
             )}
+            <details>
+              <summary>Enviar exercício ou anotação</summary>
+              <form action={enviarAnotacao} className="form">
+                <input type="hidden" name="userId" value={user.id} />
+                <label>Produto
+                  <select name="productId" required>{prods.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                </label>
+                <label>Tipo
+                  <select name="tipo"><option value="EXERCISE">Exercício</option><option value="NOTE">Anotação</option></select>
+                </label>
+                <label>Quem vê
+                  <select name="visivel"><option value="sim">A pessoa vê (e recebe aviso)</option><option value="nao">Só a equipe</option></select>
+                </label>
+                <label>Texto<textarea name="texto" required rows={4} /></label>
+                <label>Prazo (só exercício)<input name="prazo" type="date" /></label>
+                <button className="btn">Enviar</button>
+              </form>
+            </details>
             <details>
               <summary>Liberar um produto</summary>
               <form action={liberarAcesso} className="form">

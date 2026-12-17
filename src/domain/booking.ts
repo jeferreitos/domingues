@@ -60,3 +60,23 @@ export type AttendanceStatus = "BOOKED" | "CANCELLED" | "ATTENDED" | "NO_SHOW";
 export function consumesCredit(status: AttendanceStatus): boolean {
   return status === "ATTENDED";
 }
+
+/**
+ * Datas de uma série de encontros. `startDate` = "AAAA-MM-DD", `time` = "HH:MM" (horário de Brasília,
+ * que não tem horário de verão desde 2019), `weeks` semanas contadas a partir do início,
+ * `weekdays` = dias da semana (0=dom..6=sáb); vazio => só o dia da semana da data inicial.
+ */
+export function expandOccurrences(startDate: string, time: string, weeks: number, weekdays: number[] = []): Date[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{2}:\d{2}$/.test(time)) throw new Error("Data ou hora inválida");
+  if (!Number.isInteger(weeks) || weeks < 1 || weeks > 52) throw new Error("Semanas deve ser de 1 a 52");
+  const first = new Date(`${startDate}T12:00:00Z`);
+  if (Number.isNaN(first.getTime())) throw new Error("Data inválida");
+  const days = weekdays.length ? new Set(weekdays) : new Set([first.getUTCDay()]);
+  const out: Date[] = [];
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = new Date(first.getTime() + i * 86_400_000);
+    if (!days.has(d.getUTCDay())) continue;
+    out.push(new Date(`${d.toISOString().slice(0, 10)}T${time}:00-03:00`));
+  }
+  return out;
+}

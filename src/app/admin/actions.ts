@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { AccessError, decideAccessRequest, grantEntitlementManual, revokeEntitlement } from "@/server/access";
 import { createCohort, setPrice } from "@/server/admin";
+import { addContent, addNote, cancelEvent, createEvents, removeContent } from "@/server/adminContent";
 import { requireAdminUser } from "@/server/session";
 import { endOfDayBR, parseBRLToCents, startOfDayBR } from "@/lib/format";
 
@@ -67,4 +68,51 @@ export async function criarTurma(form: FormData) {
       capacity: cap ? Number(cap) : null,
     });
   });
+}
+
+export async function criarEncontros(form: FormData) {
+  const { db, user } = await requireAdminUser();
+  await run("/admin/agenda", "Encontro(s) criado(s) e lembretes agendados.", () =>
+    createEvents(db, {
+      actorId: user.id, productId: val(form, "productId"), title: val(form, "titulo"),
+      startDate: val(form, "data"), time: val(form, "hora"), durationMin: Number(val(form, "duracao") || 60),
+      weeks: Number(val(form, "semanas") || 1), weekdays: form.getAll("dias").map(Number),
+      meetingUrl: val(form, "link"), hostName: val(form, "anfitriao"), userId: val(form, "userId") || undefined, now: new Date(),
+    }));
+}
+
+export async function cancelarEncontro(form: FormData) {
+  const { db, user } = await requireAdminUser();
+  await run("/admin/agenda", "Encontro cancelado e pessoas avisadas.", () =>
+    cancelEvent(db, { actorId: user.id, eventId: val(form, "id"), now: new Date() }));
+}
+
+export async function enviarAnotacao(form: FormData) {
+  const { db, user } = await requireAdminUser();
+  const due = val(form, "prazo");
+  await run("/admin/pessoas", "Enviado.", () =>
+    addNote(db, {
+      actorId: user.id, clientId: val(form, "userId"), productId: val(form, "productId"),
+      kind: val(form, "tipo") === "EXERCISE" ? "EXERCISE" : "NOTE",
+      visibility: val(form, "visivel") === "nao" ? "STAFF_ONLY" : "CLIENT_VISIBLE",
+      body: val(form, "texto"), dueAt: due ? endOfDayBR(due) : null,
+    }));
+}
+
+export async function publicarMaterial(form: FormData) {
+  const { db, user } = await requireAdminUser();
+  const when = val(form, "data");
+  const now = new Date();
+  await run("/admin/materiais", "Material publicado.", () =>
+    addContent(db, {
+      actorId: user.id, productId: val(form, "productId"),
+      kind: val(form, "tipo") as "DEVOTIONAL" | "BOOK_TIP" | "LESSON_LINK" | "ANNOUNCEMENT",
+      title: val(form, "titulo"), body: val(form, "texto"), url: val(form, "link"),
+      publishAt: when ? startOfDayBR(when) : now, now,
+    }));
+}
+
+export async function removerMaterial(form: FormData) {
+  const { db, user } = await requireAdminUser();
+  await run("/admin/materiais", "Material removido.", () => removeContent(db, { actorId: user.id, contentId: val(form, "id") }));
 }

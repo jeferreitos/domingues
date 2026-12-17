@@ -119,3 +119,9 @@ details { margin-top:6px; } summary { cursor:pointer; color:var(--royal); font-w
 .done { color:var(--ok); margin:0; font-weight:600; }
 textarea { padding:12px; border:1.5px solid var(--lilac-line); border-radius:12px; font:inherit; background:var(--white); color:var(--ink); resize:vertical; }
 @media (max-width:480px){ .events li { grid-template-columns:1fr; } }
+
+fieldset { border:1.5px solid var(--lilac-line); border-radius:12px; padding:10px 12px; display:flex; flex-wrap:wrap; gap:6px 14px; }
+fieldset legend { padding:0 6px; font-size:.9rem; }
+fieldset small { flex-basis:100%; opacity:.7; }
+label.check { display:inline-flex; flex-direction:row; align-items:center; gap:6px; }
+label.check input { width:auto; }
