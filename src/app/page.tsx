@@ -22,7 +22,7 @@ function dateBR(d: Date | null) {
   return d ? d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null;
 }
 
-function Action({ st, productId, name, real }: { st: ShowcaseState; productId: string; name: string; real: boolean }) {
+function Action({ st, productId, slug, name, real }: { st: ShowcaseState; productId: string; slug: string; name: string; real: boolean }) {
   switch (st.state) {
     case "OWNED":
       return (
@@ -31,7 +31,7 @@ function Action({ st, productId, name, real }: { st: ShowcaseState; productId: s
             {st.via === "INCLUDED" ? "Incluído na sua mentoria" : "Acesso ativo"}
             {st.expiresAt ? ` · até ${dateBR(st.expiresAt)}` : ""}
           </span>
-          <button className="btn">Abrir</button>
+          <a className="btn" href={`/produto/${slug}`}>Abrir</a>
         </>
       );
     case "BUYABLE":
@@ -180,7 +180,7 @@ function Cards({ entries, showcase, real }: { entries: Entry[]; showcase: Map<st
           <section key={e.id} className={`card${st.state === "OWNED" ? " owned" : " locked"}`}>
             <h2>{e.name} <Badge st={st} /></h2>
             <p>{FRIENDLY[e.slug]}</p>
-            <Action st={st} productId={e.id} name={e.name} real={real} />
+            <Action st={st} productId={e.id} slug={e.slug} name={e.name} real={real} />
           </section>
         );
       })}

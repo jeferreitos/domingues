@@ -206,3 +206,51 @@ describe("painel de administração", () => {
     expect(c.name).toBe("T1");
   });
 });
+
+import { completeExercise, getProductView } from "./productView";
+
+describe("tela de dentro do produto", () => {
+  const mkNote = (clientId: string, over = {}) => db.insert(schema.sessionNotes).values({
+    clientId, productId: ids["terapia"]!, authorId: admin, body: "Respire", kind: "EXERCISE", ...over }).returning();
+
+  it("sem acesso => null; com acesso => vê só o que é dele", async () => {
+    expect(await getProductView(db, client, "terapia", now)).toBeNull();
+    await grant(ids["terapia"]!);
+    await db.insert(schema.sessionNotes).values([
+      { clientId: client, productId: ids["terapia"]!, authorId: admin, body: "visível", visibility: "CLIENT_VISIBLE" },
+      { clientId: client, productId: ids["terapia"]!, authorId: admin, body: "clínica privada", visibility: "STAFF_ONLY" },
+      { clientId: client2, productId: ids["terapia"]!, authorId: admin, body: "de outra pessoa" },
+    ]);
+    const [mine, other] = await db.insert(schema.calendarEvents).values([
+      { type: "SESSION", title: "Sessão", productId: ids["terapia"]!, startsAt: new Date("2026-03-12T17:00:00Z"), endsAt: new Date("2026-03-12T18:00:00Z") },
+      { type: "SESSION", title: "Sessão de outra", productId: ids["terapia"]!, startsAt: new Date("2026-03-13T17:00:00Z"), endsAt: new Date("2026-03-13T18:00:00Z") },
+    ]).returning();
+    await db.insert(schema.eventParticipants).values([{ eventId: mine!.id, userId: client }, { eventId: other!.id, userId: client2 }]);
+    const v = (await getProductView(db, client, "terapia", now))!;
+    expect(v.notes.map((n) => n.body)).toEqual(["visível"]);
+    expect(v.events.map((e) => e.title)).toEqual(["Sessão"]);
+  });
+  it("encontros de grupo aparecem para quem tem o produto; passados não", async () => {
+    await grant(ids["estudo-biblico"]!);
+    await db.insert(schema.calendarEvents).values([
+      { type: "GROUP_MEETING", title: "Aula futura", productId: ids["estudo-biblico"]!, startsAt: new Date("2026-03-11T23:00:00Z"), endsAt: new Date("2026-03-12T00:00:00Z") },
+      { type: "GROUP_MEETING", title: "Aula passada", productId: ids["estudo-biblico"]!, startsAt: new Date("2026-03-01T23:00:00Z"), endsAt: new Date("2026-03-02T00:00:00Z") },
+    ]);
+    expect((await getProductView(db, client, "estudo-biblico", now))!.events.map((e) => e.title)).toEqual(["Aula futura"]);
+  });
+  it("acesso incluído (D7 individual) abre os outros produtos", async () => {
+    await grant(ids["jornada-d7"]!);
+    expect((await getProductView(db, client, "ebook", now))!.via).toBe("INCLUDED");
+  });
+  it("exercício: só o dono responde; resposta vazia é recusada", async () => {
+    const [n] = await mkNote(client);
+    await expect(completeExercise(db, { userId: client2, noteId: n!.id, response: "x", now })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(completeExercise(db, { userId: client, noteId: n!.id, response: "  ", now })).rejects.toMatchObject({ code: "INVALID" });
+    await completeExercise(db, { userId: client, noteId: n!.id, response: "Feito", now });
+    const [after] = await db.select().from(schema.sessionNotes).where(eq(schema.sessionNotes.id, n!.id));
+    expect(after).toMatchObject({ clientResponse: "Feito" });
+    expect(after!.completedAt).not.toBeNull();
+    const [priv] = await mkNote(client, { visibility: "STAFF_ONLY" });
+    await expect(completeExercise(db, { userId: client, noteId: priv!.id, response: "x", now })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});

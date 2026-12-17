@@ -14,3 +14,7 @@ export const fmtDate = (d: Date | null) =>
   d ? d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "sem vencimento";
 export const fmtMoney = (c: number | null) =>
   c == null ? "" : (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const fmtDateTime = (d: Date) =>
+  d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+    .replace(".", "");
