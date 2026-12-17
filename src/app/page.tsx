@@ -47,7 +47,10 @@ function Action({ st, productId, slug, name, real, q = "" }: { st: ShowcaseState
           {p.memberSavingsCents > 0 && p.audience === "MEMBER" && (
             <span className="save">Preço de membro · você economiza {formatBRL(p.memberSavingsCents)}</span>
           )}
-          <button className="btn">{st.renewal ? "Renovar" : st.state === "GATED_APPROVED" ? "Liberado — pagar agora" : "Desbloquear"}</button>
+          <a className="btn" href={whatsappLink(`Olá! Quero ${st.renewal ? "renovar" : "adquirir"}: ${name} (${formatBRL(p.amountCents)}). Como faço o pagamento por Pix?`)}>
+            {st.renewal ? "Renovar pelo WhatsApp" : "Quero este — falar no WhatsApp"}
+          </a>
+          <small className="muted">Pagamento por Pix combinado com a nossa equipe. O acesso é liberado assim que confirmarmos.</small>
         </>
       );
     }
