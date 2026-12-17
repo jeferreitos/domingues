@@ -12,7 +12,8 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   // O botão só aparece depois que o Google for ligado no Supabase (GOOGLE_LOGIN_ENABLED=true).
   const googleLigado = process.env.GOOGLE_LOGIN_ENABLED === "true";
   return (
-    <main>
+    <div className="auth-wrap"><div className="auth-card">
+      <img className="logo" src="/brand/logo.png" alt="Clube Domingues" width={104} height={104} />
       <h1>Clube Domingues</h1>
       <p className="sub">{criar ? "Crie sua conta para ver tudo o que o clube oferece." : "Entre para continuar."}</p>
       {embutido && <InAppBrowserBanner />}
@@ -36,7 +37,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
         </form>
       )}
 
-      <p>{criar ? <>Já tem conta? <a href="/entrar">Entrar</a></> : <>Primeira vez? <a href="/entrar?aba=criar">Criar conta</a></>}</p>
-    </main>
+      <p className="foot">{criar ? <>Já tem conta? <a href="/entrar">Entrar</a></> : <>Primeira vez? <a href="/entrar?aba=criar">Criar conta</a></>}</p>
+    </div></div>
   );
 }

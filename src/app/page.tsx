@@ -6,6 +6,7 @@ import { quererConversar } from "./actions";
 import { whatsappLink } from "@/config";
 import { PRODUCT_SEEDS } from "@/catalog/products.seed";
 import { Notifications } from "@/components/Notifications";
+import { SiteHeader } from "@/components/SiteHeader";
 import { DEMO_NOTIFICATIONS, DEMO_NOW, PROFILES, demoPrices, demoProducts } from "@/demo/data";
 
 const FRIENDLY: Record<string, string> = {
@@ -115,19 +116,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   if (supabaseConfigured() && process.env.DATABASE_URL) {
     const r = await loadReal();
     return (
-      <main>
-        <div className="top">
-          <div>
-            <h1>Olá, {r.userName.split(" ")[0]}</h1>
-            <p className="sub">Tudo em um só lugar. O que você ainda não tem aparece com cadeado.</p>
-          </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <Notifications initial={r.notifications} />
-            <form action={sair}><button className="link">Sair</button></form>
-          </div>
-        </div>
-        <Cards entries={r.entries} showcase={r.showcase} real />
-      </main>
+      <>
+        <SiteHeader>
+          <Notifications initial={r.notifications} />
+          <form action={sair}><button className="link">Sair</button></form>
+        </SiteHeader>
+        <main>
+          <Welcome title={`Olá, ${r.userName.split(" ")[0]}`} text="Aqui estão os produtos do clube. O que você ainda não tem aparece com cadeado." />
+          <Cards entries={r.entries} showcase={r.showcase} real />
+        </main>
+      </>
     );
   }
 
@@ -139,26 +137,34 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     entitlements: profile.entitlements, accessRequests: profile.accessRequests,
   });
   return (
-    <main>
-      <div className="top">
-        <div>
-          <h1>Clube Domingues</h1>
-          <p className="sub">Tudo em um só lugar. O que você ainda não tem aparece com cadeado.</p>
+    <>
+      <SiteHeader><Notifications initial={DEMO_NOTIFICATIONS} /></SiteHeader>
+      <main>
+        <Welcome title="Clube Domingues" text="Tudo em um só lugar. O que você ainda não tem aparece com cadeado." />
+        <div className="demo">
+          <strong>Modo demonstração</strong> — preços fictícios, data fixa (10/03/2026). Veja a vitrine como:
+          <div className="profiles">
+            {Object.entries(PROFILES).map(([k, p]) => (
+              <a key={k} href={`/?perfil=${k}`} aria-current={k === key} title={p.description}>{p.label}</a>
+            ))}
+          </div>
+          <div style={{ marginTop: 6 }}>{profile.description}</div>
         </div>
-        <Notifications initial={DEMO_NOTIFICATIONS} />
-      </div>
+        <Cards entries={PRODUCT_SEEDS.map((s) => ({ id: s.slug, slug: s.slug, name: s.name }))} showcase={showcase} real={false} />
+      </main>
+    </>
+  );
+}
 
-      <div className="demo">
-        <strong>Modo demonstração</strong> — preços fictícios, data fixa (10/03/2026). Veja a vitrine como:
-        <div className="profiles">
-          {Object.entries(PROFILES).map(([k, p]) => (
-            <a key={k} href={`/?perfil=${k}`} aria-current={k === key} title={p.description}>{p.label}</a>
-          ))}
-        </div>
-        <div style={{ marginTop: 6 }}>{profile.description}</div>
+function Welcome({ title, text }: { title: string; text: string }) {
+  return (
+    <section className="welcome">
+      <img src="/brand/domingues.jpg" alt="Domingues" width={96} height={96} />
+      <div>
+        <h1>{title}</h1>
+        <p>{text}</p>
       </div>
-      <Cards entries={PRODUCT_SEEDS.map((s) => ({ id: s.slug, slug: s.slug, name: s.name }))} showcase={showcase} real={false} />
-    </main>
+    </section>
   );
 }
 
@@ -169,7 +175,7 @@ function Cards({ entries, showcase, real }: { entries: Entry[]; showcase: Map<st
         const st = showcase.get(e.id);
         if (!st) return null;
         return (
-          <section key={e.id} className={`card${st.state !== "OWNED" ? " locked" : ""}`}>
+          <section key={e.id} className={`card${st.state === "OWNED" ? " owned" : " locked"}`}>
             <h2>{e.name} <Badge st={st} /></h2>
             <p>{FRIENDLY[e.slug]}</p>
             <Action st={st} productId={e.id} name={e.name} real={real} />

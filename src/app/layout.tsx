@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Terapia, mentorias, estudo bíblico e conteúdo — tudo em um só lugar.",
   manifest: "/manifest.webmanifest",
 };
-export const viewport: Viewport = { themeColor: "#1f3a34", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#12022f", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
