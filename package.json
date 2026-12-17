@@ -1,0 +1,22 @@
+{
+  "name": "domingues",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Clube de membros do Domingues: um app, vários produtos, um motor de regras.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4"
+  }
+}
