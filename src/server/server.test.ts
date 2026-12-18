@@ -387,3 +387,14 @@ describe("avisos da equipe", () => {
     expect(n.filter((x) => x.title === "Seu acesso está acabando")).toHaveLength(1);
   });
 });
+
+describe("resposta do exercício chega à equipe", () => {
+  it("avisa os admins e aparece em Pessoas", async () => {
+    const n = await addNote(db, { actorId: admin, clientId: client, productId: ids["terapia"]!, kind: "EXERCISE", visibility: "CLIENT_VISIBLE", body: "Respire" });
+    await completeExercise(db, { userId: client, noteId: n.id, response: "Fiz todo dia", now });
+    const av = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, admin));
+    expect(av.some((x) => x.title === "Exercício respondido")).toBe(true);
+    const p = (await listPeople(db, now)).find((x) => x.user.id === client)!;
+    expect(p.exercises[0]!.response).toBe("Fiz todo dia");
+  });
+});

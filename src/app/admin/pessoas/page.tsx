@@ -24,7 +24,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
       </form>
       {people.length === 0 && <p className="empty-box">Ninguém encontrado.</p>}
       <div className="grid">
-        {people.map(({ user, active }) => (
+        {people.map(({ user, active, exercises }) => (
           <section key={user.id} className="card">
             <h2>{user.name} {user.role === "ADMIN" && <span className="badge">admin</span>}</h2>
             <p>{user.email}{user.phone ? ` · ${user.phone}` : ""} · <a href={`/?ver=${user.id}`}>Ver a tela desta pessoa</a></p>
@@ -41,6 +41,23 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
                   </li>
                 ))}
               </ul>
+            )}
+            {exercises.length > 0 && (
+              <>
+                <h3>Exercícios</h3>
+                <ul className="plain">
+                  {exercises.map((e) => (
+                    <li key={e.id}>
+                      <b>{e.productName}</b>: {e.body}{e.dueAt ? ` (para ${fmtDate(e.dueAt)})` : ""}
+                      {!e.visible && <> <span className="badge lock">interno</span></>}
+                      <br />
+                      {e.answeredAt
+                        ? <span className="done">✓ Respondeu em {fmtDate(e.answeredAt)}: “{e.response}”</span>
+                        : <span className="muted">Ainda não respondeu.</span>}
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
             <details>
               <summary>Enviar exercício ou anotação</summary>

@@ -1,9 +1,10 @@
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import {
-  calendarEvents, contentItems, eventParticipants, products, sessionNotes,
+  calendarEvents, contentItems, eventParticipants, products, sessionNotes, users,
 } from "@/db/schema";
 import { effectiveAccess } from "@/domain";
 import { AccessError } from "./access";
+import { notify } from "./notifications";
 import { loadShowcaseInput } from "./showcase";
 import type { Db } from "./types";
 
@@ -55,4 +56,14 @@ export async function completeExercise(
   const response = input.response.trim();
   if (!response) throw new AccessError("INVALID", "Escreva sua resposta");
   await db.update(sessionNotes).set({ clientResponse: response, completedAt: input.now }).where(eq(sessionNotes.id, n.id));
+  // Avisa a equipe (o sino dos admins) para ela ler a resposta em Administração → Pessoas.
+  const [who] = await db.select().from(users).where(eq(users.id, input.userId));
+  const [prod] = await db.select().from(products).where(eq(products.id, n.productId));
+  const admins = await db.select().from(users).where(eq(users.role, "ADMIN"));
+  for (const a of admins)
+    await notify(db, {
+      userId: a.id, kind: "BROADCAST", productId: n.productId, title: "Exercício respondido",
+      body: `${who?.name ?? "Um cliente"} respondeu um exercício de ${prod?.name ?? "um produto"}.`,
+      url: `/admin/pessoas?q=${encodeURIComponent(who?.email ?? "")}`, dedupeKey: `answered:${n.id}`,
+    });
 }

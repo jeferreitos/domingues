@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import {
-  accessRequests, auditLog, cohorts, entitlements, productPrices, products, users,
+  accessRequests, auditLog, cohorts, entitlements, productPrices, products, sessionNotes, users,
 } from "@/db/schema";
 import { isEntitlementActive } from "@/domain";
 import { AccessError } from "./access";
@@ -37,8 +37,16 @@ export async function listPeople(db: Db, now: Date, q?: string) {
   const ents = await db.select({ e: entitlements, product: products })
     .from(entitlements).innerJoin(products, eq(products.id, entitlements.productId))
     .where(inArray(entitlements.userId, people.map((p) => p.id)));
+  const ex = await db.select({ n: sessionNotes, product: products }).from(sessionNotes)
+    .innerJoin(products, eq(products.id, sessionNotes.productId))
+    .where(and(inArray(sessionNotes.clientId, people.map((p) => p.id)), eq(sessionNotes.kind, "EXERCISE")))
+    .orderBy(desc(sessionNotes.createdAt));
   return people.map((u) => ({
     user: u,
+    exercises: ex.filter((x) => x.n.clientId === u.id).slice(0, 5).map((x) => ({
+      id: x.n.id, productName: x.product.name, body: x.n.body, dueAt: x.n.dueAt,
+      response: x.n.clientResponse, answeredAt: x.n.completedAt, visible: x.n.visibility === "CLIENT_VISIBLE",
+    })),
     active: ents
       .filter((x) => x.e.userId === u.id && isEntitlementActive({
         id: x.e.id, userId: x.e.userId, productId: x.e.productId, status: x.e.status,
