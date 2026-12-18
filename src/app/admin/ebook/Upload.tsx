@@ -26,7 +26,7 @@ export function Upload({ productId }: { productId: string }) {
 
   return (
     <form action={enviar} className="form">
-      <label>Nome que aparece para o cliente<input name="titulo" placeholder="ex.: Nome do e-book" /></label>
+      <label>Nome que aparece para o membro<input name="titulo" placeholder="ex.: Nome do e-book" /></label>
       <label>Arquivo PDF<input name="arquivo" type="file" accept="application/pdf" required /></label>
       <button className="btn" disabled={busy}>Enviar PDF</button>
       {msg && <p role="status">{msg}</p>}

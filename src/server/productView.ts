@@ -63,7 +63,7 @@ export async function completeExercise(
   for (const a of admins)
     await notify(db, {
       userId: a.id, kind: "BROADCAST", productId: n.productId, title: "Exercício respondido",
-      body: `${who?.name ?? "Um cliente"} respondeu um exercício de ${prod?.name ?? "um produto"}.`,
+      body: `${who?.name ?? "Um membro"} respondeu um exercício de ${prod?.name ?? "um produto"}.`,
       url: `/admin/pessoas?q=${encodeURIComponent(who?.email ?? "")}`, dedupeKey: `answered:${n.id}`,
     });
 }

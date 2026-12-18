@@ -11,7 +11,7 @@ export default async function Ebook() {
   return (
     <>
       <h1>E-book</h1>
-      <p className="sub">Envie o PDF aqui. Fica guardado em área privada e cada cliente baixa uma cópia com o nome e e-mail dele no rodapé. Quem tem a Jornada D7 também baixa.</p>
+      <p className="sub">Envie o PDF aqui. Fica guardado em área privada e cada membro baixa uma cópia com o nome e e-mail dele no rodapé. Quem tem a Jornada D7 também baixa.</p>
       {!p ? <p className="empty-box">Produto e-book não encontrado.</p> : (
         <>
           <section className="card"><h2>Enviar PDF</h2><Upload productId={p.id} /></section>

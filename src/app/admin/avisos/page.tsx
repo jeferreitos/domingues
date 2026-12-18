@@ -26,7 +26,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<S
   return (
     <>
       <h1>Avisos</h1>
-      <p className="sub">Escreva um aviso, confira como fica e só então envie. Ele aparece no sino e no popup dos clientes.</p>
+      <p className="sub">Escreva um aviso, confira como fica e só então envie. Ele aparece no sino e no popup dos membros.</p>
       <Flash ok={sp.ok} erro={sp.erro} />
       <section className="card">
         <h2>Novo aviso</h2>
@@ -34,7 +34,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<S
           <input type="hidden" name="ver" value="1" />
           <label>Para quem
             <select name="para" defaultValue={sp.para ?? "todos"}>
-              <option value="todos">Todos os clientes</option>
+              <option value="todos">Todos os membros</option>
               <optgroup label="Quem tem o produto">{prods.map((p) => <option key={p.id} value={`produto:${p.id}`}>{p.name}</option>)}</optgroup>
               <optgroup label="Uma pessoa">{people.map((u) => <option key={u.id} value={`pessoa:${u.id}`}>{u.name} · {u.email}</option>)}</optgroup>
             </select>

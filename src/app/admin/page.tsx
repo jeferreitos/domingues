@@ -18,7 +18,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
   return (
     <>
       <h1>Pedidos de acesso</h1>
-      <p className="sub">Pessoas que clicaram em “Quero conversar”. Depois da conversa, aprove ou recuse. Aprovando, o botão de pagar aparece para a pessoa.</p>
+      <p className="sub">Pessoas que clicaram em “Quero conversar”. Depois da conversa, aprove ou recuse. Quando o Pix for confirmado, libere o produto em Pessoas → Liberar um produto.</p>
       <Flash ok={ok} erro={erro} />
 
       {abertos.length === 0 && <p className="empty-box">Nenhum pedido em aberto.</p>}

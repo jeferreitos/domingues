@@ -21,7 +21,7 @@ export default function Privacidade() {
         <h2>Para que usamos</h2>
         <p>Para prestar o serviço que você contratou: liberar seu acesso, organizar seus encontros, enviar avisos dentro do app e dar suporte. Não vendemos seus dados.</p>
         <h2>Quem vê</h2>
-        <p>Só você e a equipe autorizada. Anotações marcadas como internas nunca aparecem para você nem para outros clientes. Usamos provedores de infraestrutura (hospedagem e banco de dados) para o app funcionar.</p>
+        <p>Só você e a equipe autorizada. Anotações marcadas como internas nunca aparecem para você nem para outros membros. Usamos provedores de infraestrutura (hospedagem e banco de dados) para o app funcionar.</p>
         <h2>Por quanto tempo</h2>
         <p>Enquanto sua conta existir e pelo prazo que a lei exigir. Você pode pedir a exclusão da conta e dos dados, salvo os que precisamos guardar por obrigação legal.</p>
         <h2>Seus direitos</h2>

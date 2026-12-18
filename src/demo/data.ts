@@ -49,7 +49,7 @@ export interface Profile {
 
 export const PROFILES: Record<string, Profile> = {
   visitante: { label: "Visitante", description: "Nunca comprou nada", entitlements: [], accessRequests: [] },
-  terapia: { label: "Cliente de terapia", description: "Tem Terapia ativa → preço de membro nos demais", entitlements: [ent("terapia", null)], accessRequests: [] },
+  terapia: { label: "Membro de terapia", description: "Tem Terapia ativa → preço de membro nos demais", entitlements: [ent("terapia", null)], accessRequests: [] },
   "d7-individual": { label: "Jornada D7 (individual)", description: "Libera todos os produtos até o fim das 7 semanas", entitlements: [ent("jornada-d7", 20)], accessRequests: [] },
   "d7-acabando": { label: "D7 acabando", description: "Faltam 3 dias: aviso de expiração", entitlements: [ent("jornada-d7", 3)], accessRequests: [] },
   "aguardando-call": { label: "Pediu mentoria", description: "Solicitou a Jornada D7 e tem call marcada", entitlements: [], accessRequests: [{ userId: "demo", productId: "jornada-d7", status: "CALL_SCHEDULED" }] },
