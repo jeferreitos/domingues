@@ -4,7 +4,7 @@ export function SiteHeader({ children, band = false }: { children?: React.ReactN
       <div className="in">
         <a className="brand" href="/">
           <img src="/brand/logo.png" alt="" width={42} height={42} />
-          <span><b>Clube Domingues</b><small>Terapia · Mentorias · Estudo</small></span>
+          <span><b>Despertar com Domingues</b><small>Terapia · Mentorias · Estudo</small></span>
         </a>
         <div className="head-actions">{children}</div>
       </div>

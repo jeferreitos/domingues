@@ -11,7 +11,7 @@ export default async function Precos({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <h1>Preços</h1>
-      <p className="sub"><b>Visitante</b>: quem nunca comprou nada no clube. <b>Membro</b>: quem já tem algum produto. Deixe em branco para o produto aparecer como “Em breve”.</p>
+      <p className="sub"><b>Visitante</b>: quem nunca comprou nada na comunidade. <b>Membro</b>: quem já tem algum produto. Deixe em branco para o produto aparecer como “Em breve”.</p>
       <Flash ok={ok} erro={erro} />
       <div className="grid">
         {rows.map(({ product, visitorCents, memberCents }) => (

@@ -3,7 +3,7 @@ import { INSTAGRAM_URL, SLOGAN } from "@/config";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Clube Domingues",
+  title: "Despertar com Domingues",
   description: "Terapia, mentorias, estudo bíblico e conteúdo — tudo em um só lugar.",
   manifest: "/manifest.webmanifest",
 };

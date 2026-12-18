@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Clube Domingues",
-    short_name: "Domingues",
+    name: "Despertar com Domingues",
+    short_name: "Despertar",
     start_url: "/",
     display: "standalone",
     background_color: "#12022f",

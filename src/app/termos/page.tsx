@@ -11,7 +11,7 @@ export default function Termos() {
         <h1>Termos de uso</h1>
         <p className="muted">Versão em revisão. Última atualização: dezembro de 2026.</p>
         <h2>1. O que é este app</h2>
-        <p>É o espaço do clube do Domingues, onde você acessa os produtos que adquiriu (terapia, mentorias, grupos, e-book e programas), vê sua agenda, recebe avisos e materiais.</p>
+        <p>É o espaço Despertar com Domingues, onde você acessa os produtos que adquiriu (terapia, mentorias, grupos, e-book e programas), vê sua agenda, recebe avisos e materiais.</p>
         <h2>2. Sua conta</h2>
         <p>Você é responsável pelos dados que informa e por manter sua senha em segredo. A conta é pessoal e não deve ser compartilhada.</p>
         <h2>3. Acesso aos produtos</h2>

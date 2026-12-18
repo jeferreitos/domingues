@@ -1,4 +1,4 @@
-# Domingues — Clube de Membros
+# Despertar com Domingues — Clube de Membros
 
 Um único app onde a pessoa entra pelo produto que comprou, vê a vitrine completa
 (o que não tem aparece com cadeado) e desbloqueia outros produtos pagando no app

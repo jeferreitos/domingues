@@ -162,7 +162,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     <>
       <SiteHeader band><Notifications initial={DEMO_NOTIFICATIONS} /></SiteHeader>
       <main>
-        <Welcome title="Clube Domingues" text="Tudo em um só lugar. O que você ainda não tem aparece com cadeado." />
+        <Welcome title="Despertar com Domingues" text="Tudo em um só lugar. O que você ainda não tem aparece com cadeado." />
         <div className="demo">
           <strong>Modo demonstração</strong> — preços fictícios, data fixa (10/03/2026). Veja a vitrine como:
           <div className="profiles">

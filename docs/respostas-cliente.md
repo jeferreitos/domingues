@@ -45,7 +45,7 @@
 
 ### Dúvidas que sobraram
 - **Nome do e-book:** questionário diz "Deixando de ser um crente pobre"; a capa do PDF diz "Deus não te criou para ser pobre".
-- **"Comunidade Despertar"** é o novo nome do app ou só a apresentação? Hoje o app se chama "Clube Domingues".
+- ~~Nome do app~~ — decidido: **"Despertar com Domingues"** (aplicado no app).
 - **Terapia "primeira sessão"** a R$ 97: as próximas sessões têm o mesmo valor?
 - **Datas da Turma 1:** 20/12/2026 é domingo e o fim de ano tem 24/12 e 31/12 (terça/quinta) — manter esses encontros?
 - **Link do Zoom** e links dos grupos de WhatsApp (D7 individual, Despertar Digital) ainda não informados.

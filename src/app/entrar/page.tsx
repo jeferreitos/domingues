@@ -3,7 +3,7 @@ import { InAppBrowserBanner } from "@/components/InAppBrowserBanner";
 import { isInAppBrowser } from "@/lib/inAppBrowser";
 import { criarConta, entrar, entrarComGoogle } from "./actions";
 
-export const metadata = { title: "Entrar — Clube Domingues" };
+export const metadata = { title: "Entrar — Despertar com Domingues" };
 
 export default async function Entrar({ searchParams }: { searchParams: Promise<{ aba?: string; erro?: string; ok?: string }> }) {
   const { aba, erro, ok } = await searchParams;
@@ -13,9 +13,9 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   const googleLigado = process.env.GOOGLE_LOGIN_ENABLED === "true";
   return (
     <div className="auth-wrap"><div className="auth-card">
-      <img className="logo" src="/brand/logo.png" alt="Clube Domingues" width={104} height={104} />
-      <h1>Clube Domingues</h1>
-      <p className="sub">{criar ? "Crie sua conta para ver tudo o que o clube oferece." : "Entre para continuar."}</p>
+      <img className="logo" src="/brand/logo.png" alt="Despertar com Domingues" width={104} height={104} />
+      <h1>Despertar com Domingues</h1>
+      <p className="sub">{criar ? "Crie sua conta para ver tudo o que o Despertar com Domingues oferece." : "Entre para continuar."}</p>
       {embutido && <InAppBrowserBanner />}
       {erro && <div className="demo" role="alert">{erro}</div>}
       {ok && <div className="demo" role="status">{ok}</div>}
