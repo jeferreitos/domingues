@@ -362,3 +362,28 @@ describe("grupos: quem entra depois e turmas", () => {
     await expect(createEvents(db, { actorId: admin, productId: ids["estudo-biblico"]!, title: "x", startDate: "2026-03-17", time: "20:00", durationMin: 60, cohortId: t1.id, now: nowG })).rejects.toThrow(AccessError);
   });
 });
+
+import { resolveAudience, sendAnnouncement, sendExpiryWarnings } from "./announcements";
+
+describe("avisos da equipe", () => {
+  it("envia para quem tem o produto, com prévia igual ao envio, e só admin envia", async () => {
+    await grant(ids["terapia"]!);
+    const aud = { kind: "PRODUCT" as const, productId: ids["terapia"]! };
+    expect((await resolveAudience(db, aud, now)).map((p) => p.id)).toEqual([client]);
+    await expect(sendAnnouncement(db, { actorId: client, audience: aud, title: "x", body: "y", now })).rejects.toThrow(AccessError);
+    const r = await sendAnnouncement(db, { actorId: admin, audience: aud, title: "Aula hoje", body: "20h no Zoom", now });
+    expect(r.count).toBe(1);
+    const n = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, client));
+    expect(n.some((x) => x.title === "Aula hoje")).toBe(true);
+    await expect(sendAnnouncement(db, { actorId: admin, audience: { kind: "ALL" }, title: "", body: "y", now })).rejects.toThrow(AccessError);
+  });
+  it("aviso de vencimento 3 dias antes, uma vez só", async () => {
+    await db.update(schema.products).set({ expiryWarningDays: 3 });
+    await grant(ids["terapia"]!, { expiresAt: new Date("2026-03-12T12:00:00Z") });
+    await grant(ids["estudo-biblico"]!, { expiresAt: new Date("2026-04-30T12:00:00Z") });
+    expect(await sendExpiryWarnings(db, now)).toBe(1);
+    await sendExpiryWarnings(db, now);
+    const n = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, client));
+    expect(n.filter((x) => x.title === "Seu acesso está acabando")).toHaveLength(1);
+  });
+});

@@ -3,7 +3,7 @@ import { buildShowcase, formatBRL, type ShowcaseState } from "@/domain";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { sair } from "./entrar/actions";
 import { quererConversar } from "./actions";
-import { whatsappLink } from "@/config";
+import { SLOGAN, whatsappLink } from "@/config";
 import { PRODUCT_SEEDS } from "@/catalog/products.seed";
 import { Notifications } from "@/components/Notifications";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -139,7 +139,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           <form action={sair}><button className="link">Sair</button></form>
         </SiteHeader>
         <main>
-          <Welcome title={`Olá, ${r.userName.split(" ")[0]}`} text="Aqui estão os produtos do clube. O que você ainda não tem aparece com cadeado." />
+          <Welcome title={`Olá, ${r.userName.split(" ")[0]}`} text={`${SLOGAN}. O que você ainda não tem aparece com cadeado.`} />
           {r.viewing && <p className="empty-box"><b>Modo conferência:</b> você está vendo a tela de {r.viewing.name} (só leitura). <a href="/admin/pessoas">Voltar ao painel</a></p>}
           {r.isAdmin && !r.viewing && <p className="empty-box">Você é administrador: todos os produtos aparecem liberados para você conferir as telas.</p>}
           <Cards entries={r.entries} showcase={r.showcase} real q={q} />

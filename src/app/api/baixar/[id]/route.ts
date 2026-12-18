@@ -31,9 +31,19 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   await db.insert(contentDownloads).values({ userId: user.id, contentId: c.id, ip: _req.headers.get("x-forwarded-for")?.split(",")[0] ?? null });
   const name = `${c.title.replace(/[^\w\- ]+/g, "").trim() || "ebook"}.pdf`;
-  return new Response(Buffer.from(out), {
+  // Em partes (streaming): a Vercel limita respostas comuns a 4,5 MB, e o e-book é maior que isso.
+  const bytes = out;
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const CHUNK = 256 * 1024;
+      for (let i = 0; i < bytes.length; i += CHUNK) controller.enqueue(bytes.subarray(i, i + CHUNK));
+      controller.close();
+    },
+  });
+  return new Response(stream, {
     headers: {
       "Content-Type": "application/pdf",
+      "Content-Length": String(bytes.length),
       "Content-Disposition": `attachment; filename="${name}"`,
       "Cache-Control": "private, no-store",
     },

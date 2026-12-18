@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { AccessError, decideAccessRequest, grantEntitlementManual, revokeEntitlement } from "@/server/access";
 import { createCohort, setPrice } from "@/server/admin";
+import { sendAnnouncement, type Audience } from "@/server/announcements";
 import { addContent, addNote, cancelEvent, createEvents, removeContent } from "@/server/adminContent";
 import { requireAdminUser } from "@/server/session";
 import { endOfDayBR, parseBRLToCents, startOfDayBR } from "@/lib/format";
@@ -115,4 +116,24 @@ export async function publicarMaterial(form: FormData) {
 export async function removerMaterial(form: FormData) {
   const { db, user } = await requireAdminUser();
   await run("/admin/materiais", "Material removido.", () => removeContent(db, { actorId: user.id, contentId: val(form, "id") }));
+}
+
+function audienceFrom(form: FormData): Audience {
+  const para = val(form, "para");
+  if (para === "todos") return { kind: "ALL" };
+  if (para.startsWith("produto:")) return { kind: "PRODUCT", productId: para.slice(8) };
+  return { kind: "USER", userId: para.slice(7) };
+}
+
+export async function enviarAviso(form: FormData) {
+  const { db, user } = await requireAdminUser();
+  let count = 0;
+  await run("/admin/avisos", "Aviso enviado.", async () => {
+    const r = await sendAnnouncement(db, {
+      actorId: user.id, audience: audienceFrom(form), title: val(form, "titulo"), body: val(form, "texto"),
+      url: val(form, "link") || undefined, now: new Date(),
+    });
+    count = r.count;
+  });
+  void count;
 }
