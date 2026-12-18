@@ -32,7 +32,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
               <ul className="plain">
                 {active.map((a) => (
                   <li key={a.id}>
-                    <b>{a.productName}</b> · até {fmtDate(a.expiresAt)}
+                    <b>{a.productName}</b> · {a.expiresAt ? `até ${fmtDate(a.expiresAt)}` : "sem vencimento"}
                     <form action={revogarAcesso} className="inline-form small">
                       <input type="hidden" name="id" value={a.id} />
                       <input name="motivo" placeholder="Motivo para remover" required />

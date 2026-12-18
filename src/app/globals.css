@@ -142,3 +142,7 @@ main.legal li { margin:.3em 0; }
 
 .site-foot { max-width:760px; margin:0 auto; padding:8px 16px 40px; text-align:center; color:var(--muted); font-size:.85rem; }
 .site-foot p { margin:4px 0; }
+
+/* Formulários nunca passam da largura do cartão (celular) */
+.form input, .form select, .form textarea { width:100%; min-width:0; max-width:100%; }
+.card, .grid > *, .form, .form label { min-width:0; }

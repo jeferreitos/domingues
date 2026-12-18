@@ -10,13 +10,16 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { DEMO_NOTIFICATIONS, DEMO_NOW, PROFILES, demoPrices, demoProducts } from "@/demo/data";
 
 const FRIENDLY: Record<string, string> = {
-  terapia: "Sessões individuais online de 1h.",
+  terapia: "Sessões individuais online de 50 minutos.",
   "jornada-d7": "7 semanas, 2 encontros por semana, acompanhamento próximo.",
   "d7-grupo": "Mentoria em grupo, terças e quintas às 20h.",
   "estudo-biblico": "Aulas online 2x por semana, sem viés religioso.",
   ebook: "Material para baixar e ler no seu ritmo.",
   "despertar-digital": "8 semanas de mentoria individual para criar conteúdo.",
 };
+
+/** Produtos cobrados todo mês (o preço mostra "/mês"). */
+const MONTHLY = new Set(["estudo-biblico"]);
 
 function dateBR(d: Date | null) {
   return d ? d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null;
@@ -42,12 +45,12 @@ function Action({ st, productId, slug, name, real, q = "" }: { st: ShowcaseState
         <>
           <span className="price">
             {p.audience === "MEMBER" && p.visitorAmountCents != null && <s>{formatBRL(p.visitorAmountCents)}</s>}
-            {formatBRL(p.amountCents)}
+            {formatBRL(p.amountCents)}{MONTHLY.has(slug) && <small> /mês</small>}
           </span>
           {p.memberSavingsCents > 0 && p.audience === "MEMBER" && (
             <span className="save">Preço de membro · você economiza {formatBRL(p.memberSavingsCents)}</span>
           )}
-          <a className="btn" href={whatsappLink(`Olá! Quero ${st.renewal ? "renovar" : "adquirir"}: ${name} (${formatBRL(p.amountCents)}). Como faço o pagamento por Pix?`)}>
+          <a className="btn" href={whatsappLink(`Olá! Quero ${st.renewal ? "renovar" : "adquirir"}: ${name} (${formatBRL(p.amountCents)}${MONTHLY.has(slug) ? " por mês" : ""}). Como faço o pagamento por Pix?`)}>
             {st.renewal ? "Renovar pelo WhatsApp" : "Quero este — falar no WhatsApp"}
           </a>
           <small className="muted">Pagamento por Pix combinado com a nossa equipe. O acesso é liberado assim que confirmarmos.</small>
