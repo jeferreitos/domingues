@@ -50,7 +50,7 @@ export const PRODUCT_SEEDS: ProductSeed[] = [
   {
     slug: "ebook", name: "E-book", kind: "EBOOK", acquisition: "OPEN", grantsMembership: true, // quem compra só o e-book vira membro
     expiryPolicy: "NEVER", memberPriceCents: 1490, visitorPriceCents: 2990,
-    notes: "R$ 29,90 para quem nunca comprou na comunidade; R$ 14,90 (29,90 riscado) para quem já tem algum produto. Só download do arquivo (sem leitor no app). Arquivo enviado: "Deus não te criou para ser pobre" (confirmar nome com o cliente).",
+    notes: "R$ 29,90 para quem nunca comprou na comunidade; R$ 14,90 (29,90 riscado) para quem já tem algum produto. Só download do arquivo (sem leitor no app). Arquivo enviado: Deus não te criou para ser pobre (confirmar nome com o cliente).",
   },
   {
     slug: "despertar-digital", name: "Despertar Digital", kind: "CONTENT_MENTORING", acquisition: "GATED", grantsMembership: true,
