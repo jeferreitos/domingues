@@ -62,7 +62,13 @@ async function record(browser, { name, mobile, email }) {
   const h = {
     page,
     async go(p) { await page.goto(BASE + p, { waitUntil: 'networkidle' }); await sleep(600); },
-    async cap(t, ms = 3200) { await page.evaluate((x) => window.__setCap && window.__setCap(x), t); await sleep(ms); },
+    async cap(t, ms = 3200) {
+      for (let i = 0; i < 4; i++) {
+        try { await page.waitForLoadState('domcontentloaded'); await page.evaluate((x) => window.__setCap && window.__setCap(x), t); break; }
+        catch { await sleep(700); }
+      }
+      await sleep(ms);
+    },
     async nocap() { await page.evaluate(() => window.__setCap && window.__setCap('')); },
     async pause(ms = 1200) { await sleep(ms); },
     async tap(loc, { wait = 900 } = {}) {
