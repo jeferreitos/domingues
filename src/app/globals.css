@@ -136,6 +136,8 @@ main.legal li { margin:.3em 0; }
   .brand small { display:none; }
   .brand b { white-space:nowrap; }
   .head-actions { width:100%; justify-content:space-between; gap:8px; font-size:.9rem; }
+  /* o sino fica à esquerda no celular: o painel abre para a direita (antes saía da tela) */
+  .panel { left:0; right:auto; width:min(340px,92vw); }
   .welcome { grid-template-columns:76px 1fr; gap:12px; }
   .welcome img { width:76px; height:76px; }
 }
